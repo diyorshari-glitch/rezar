@@ -22,7 +22,7 @@
       box-sizing: border-box;
       user-select: none;
       -webkit-user-select: none;
-    }
+    
 
     body, html {
       margin: 0;
@@ -3396,4 +3396,77 @@
     }
   </script>
 </body>
+  <script>
+(function () {
+  const THEMES = {
+    neon: 'radial-gradient(circle at 50% 45%, #2e1252 0%, #130826 55%, #06030d 100%)',
+    crimson: 'radial-gradient(circle at 50% 42%, #5c111c 0%, #24070d 55%, #090204 100%)',
+    ocean: 'radial-gradient(circle at 50% 42%, #0c3b5e 0%, #06192b 55%, #020810 100%)',
+    gold: 'radial-gradient(circle at 50% 42%, #4a3509 0%, #1c1404 55%, #070501 100%)'
+  };
+
+  function applyTheme(key) {
+    const box = document.getElementById('canvas-container');
+    if (box && THEMES[key]) {
+      box.style.background = THEMES[key];
+    }
+    document.querySelectorAll('.quick-bg-btn').forEach(btn => {
+      btn.style.borderColor = btn.dataset.bg === key ? '#fbbf24' : 'rgba(255,255,255,0.2)';
+      btn.style.color = btn.dataset.bg === key ? '#fde047' : '#ffffff';
+    });
+  }
+
+  function fitScreen() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (typeof camera !== 'undefined' && camera && typeof renderer !== 'undefined' && renderer) {
+      camera.aspect = Math.max(1, w) / Math.max(1, h);
+      camera.fov = w < 640 ? 52 : 45;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+    }
+    if (typeof targetCameraZ !== 'undefined') {
+      targetCameraZ = w < 640 ? 6.8 : (w < 1024 ? 5.8 : 5.2);
+    }
+  }
+
+  function addLobbySwitcher() {
+    const lobby = document.getElementById('screen-lobby');
+    if (!lobby || document.getElementById('quick-lobby-bg-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'quick-lobby-bg-bar';
+    bar.style.cssText = 'position:fixed;bottom:76px;right:12px;z-index:25;display:flex;flex-wrap:wrap;gap:6px;max-width:92vw;pointer-events:auto;';
+
+    const list = [
+      { id: 'neon', label: '🌌 نيون' },
+      { id: 'crimson', label: '🔥 قرمزي' },
+      { id: 'ocean', label: '🌊 سيان' },
+      { id: 'gold', label: '👑 ذهبي' }
+    ];
+
+    list.forEach(item => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'quick-bg-btn';
+      b.dataset.bg = item.id;
+      b.textContent = item.label;
+      b.style.cssText = 'background:rgba(15,12,28,0.88);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:6px 10px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;';
+      b.onclick = () => applyTheme(item.id);
+      bar.appendChild(b);
+    });
+
+    document.body.appendChild(bar);
+    applyTheme('neon');
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    addLobbySwitcher();
+    fitScreen();
+  });
+  window.addEventListener('resize', fitScreen);
+  window.addEventListener('orientationchange', () => setTimeout(fitScreen, 150));
+})();
+</script>
 </html>
