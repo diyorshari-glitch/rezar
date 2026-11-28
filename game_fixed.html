@@ -1,0 +1,3399 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Tone.js للمؤثرات الصوتية -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- خطوط عربية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background-color: #070410;
+      color: #ffffff;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: radial-gradient(circle at 50% 45%, #2e1252 0%, #130826 55%, #06030d 100%);
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-container.combat-mode {
+      cursor: crosshair;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 10, 30, 0.65);
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(251, 191, 36, 0.6);
+      border-radius: 4px;
+    }
+
+    .ff-panel {
+      background: linear-gradient(180deg, rgba(16, 12, 30, 0.88) 0%, rgba(9, 7, 19, 0.94) 100%);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+    }
+
+    .ff-tab-active {
+      background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
+      color: #111827;
+      font-weight: 900;
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.5);
+    }
+
+    .ff-nav-btn {
+      background: rgba(18, 14, 34, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: all 0.2s ease;
+    }
+    .ff-nav-btn:hover {
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.18);
+    }
+    .ff-nav-btn.active {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #09090b;
+      font-weight: 900;
+      border-color: #fef08a;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.5);
+    }
+
+    .ff-card {
+      background: linear-gradient(180deg, rgba(34, 28, 56, 0.8) 0%, rgba(16, 13, 28, 0.94) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ff-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+    .ff-card-selected {
+      border: 2px solid #fbbf24 !important;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.5), inset 0 0 12px rgba(251, 191, 36, 0.25);
+      background: linear-gradient(180deg, rgba(82, 58, 18, 0.72) 0%, rgba(24, 17, 11, 0.95) 100%);
+    }
+
+    .rarity-mythic { border-bottom: 3px solid #ef4444; }
+    .rarity-legendary { border-bottom: 3px solid #f59e0b; }
+    .rarity-epic { border-bottom: 3px solid #a855f7; }
+
+    .ff-start-btn {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+      color: #111827;
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.65), inset 0 2px 1px rgba(255, 255, 255, 0.85);
+      border: 1.5px solid #fef08a;
+      transition: all 0.18s ease;
+    }
+    .ff-start-btn:hover {
+      filter: brightness(1.08);
+      transform: scale(1.03);
+      box-shadow: 0 0 36px rgba(251, 191, 36, 0.85);
+    }
+    .ff-start-btn:active {
+      transform: scale(0.97);
+    }
+
+    .control-pill {
+      background: rgba(15, 12, 28, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      transition: all 0.15s ease;
+    }
+    .control-pill:hover, .control-pill.active {
+      background: rgba(245, 158, 11, 0.3);
+      border-color: #fbbf24;
+      color: #fde047;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translate(-50%, -20px) scale(0.9); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .toast-anim {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    #spin-wheel-disc {
+      transition: transform 3.8s cubic-bezier(0.12, 0.85, 0.18, 1);
+    }
+
+    .red-dot {
+      position: absolute;
+      top: -3px;
+      left: -3px;
+      width: 10px;
+      height: 10px;
+      background: #ef4444;
+      border-radius: 9999px;
+      border: 1.5px solid #fff;
+      box-shadow: 0 0 8px #ef4444;
+    }
+
+    /* مؤشر التصويب في ساحة القتال */
+    #combat-crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 34px;
+      height: 34px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    /* بطاقات السداسي الخاصة بعجلة الجوائز */
+    .hex-tile {
+      clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0% 50%);
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+    .hex-tile:hover {
+      transform: scale(1.06);
+      filter: brightness(1.12);
+    }
+    .hex-active-win {
+      transform: scale(1.14) !important;
+      box-shadow: 0 0 25px #fde047;
+      z-index: 20;
+    }
+
+    @keyframes wheelSpinPulse {
+      0% { filter: brightness(1) drop-shadow(0 0 8px rgba(251, 191, 36, 0.4)); }
+      50% { filter: brightness(1.22) drop-shadow(0 0 22px rgba(251, 191, 36, 0.95)); }
+      100% { filter: brightness(1) drop-shadow(0 0 8px rgba(251, 191, 36, 0.4)); }
+    }
+    .wheel-spinning-glow {
+      animation: wheelSpinPulse 0.35s infinite ease-in-out;
+    }
+
+    /* لوحة المطوّر: مخفية افتراضياً ولا تؤثر على واجهة اللعبة */
+    #developer-panel[hidden] { display: none !important; }
+    #developer-panel {
+      position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+      z-index: 10000; width: min(92vw, 430px); max-height: 82vh; overflow: auto;
+      padding: 18px; border: 1px solid rgba(251,191,36,.55); border-radius: 18px;
+      color: #fff; background: rgba(8, 6, 20, .97); box-shadow: 0 20px 80px #000b;
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+    }
+    #developer-panel button { cursor: pointer; border: 1px solid #ffffff2b; border-radius: 9px; padding: 9px 12px; background: #ffffff12; color: white; font-weight: 800; }
+    #developer-panel button:hover { background: #f59e0b33; border-color: #fbbf24; }
+    #developer-panel .dev-primary { background: #b45309; border-color: #fbbf24; }
+    #developer-panel-output { white-space: pre-wrap; direction: rtl; color: #a7f3d0; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+  <!-- حاوية المشهد ثلاثي الأبعاد -->
+  <div id="canvas-container"></div>
+
+  <!-- مؤشر التصويب (يظهر في طور القتال) -->
+  <div id="combat-crosshair" class="hidden">
+    <div class="w-full h-full rounded-full border-2 border-amber-300/80 flex items-center justify-center relative">
+      <div class="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></div>
+      <div class="absolute -top-1.5 w-0.5 h-2 bg-amber-300"></div>
+      <div class="absolute -bottom-1.5 w-0.5 h-2 bg-amber-300"></div>
+      <div class="absolute -left-1.5 h-0.5 w-2 bg-amber-300"></div>
+      <div class="absolute -right-1.5 h-0.5 w-2 bg-amber-300"></div>
+    </div>
+  </div>
+
+  <!-- إشعار تفاعلي علوي -->
+  <div id="toast-notification" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-6 py-2.5 rounded-lg bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-gray-950 font-black text-sm md:text-base shadow-2xl border border-white/70 flex items-center gap-2">
+    <span class="text-lg">⚡</span>
+    <span id="toast-text">تم تنفيذ العملية بنجاح!</span>
+  </div>
+
+  <!-- واجهة المستخدم الرئيسية (HUD) -->
+  <div class="relative z-10 w-full h-full flex flex-col justify-between pointer-events-none p-2 sm:p-3 md:p-4 overflow-hidden">
+
+    <!-- ========================================================= -->
+    <!-- 1. الشريط العلوي (يظهر في اللوبي والخزنة) -->
+    <!-- ========================================================= -->
+    <header id="top-hud-bar" class="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pointer-events-auto">
+
+      <!-- بروفايل اللاعب وتنقل الشاشات -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div class="ff-panel flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl border-r-4 border-r-amber-400 shadow-lg">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br from-fuchsia-600 via-purple-800 to-indigo-950 border border-amber-400/80 flex items-center justify-center relative overflow-hidden">
+            <span class="text-xl">👾</span>
+            <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[8px] text-center text-amber-300 font-black">HEROIC</span>
+          </div>
+          <div class="leading-tight">
+            <div class="flex items-center gap-1.5">
+              <span class="font-black text-xs sm:text-sm text-white tracking-wide">الـ قياده</span>
+              <span class="px-1.5 py-0.2 bg-amber-500/25 border border-amber-400/50 rounded text-[10px] text-amber-300 font-extrabold">Lv.69</span>
+              <button onclick="copyMyPlayerId()" class="px-1.5 py-0.2 bg-cyan-500/20 border border-cyan-400/40 rounded text-[9px] text-cyan-300 font-bold hover:bg-cyan-500/35 cursor-pointer" title="نسخ المعرف الخاص بك">
+                ID: <span id="my-player-id">FF-804921</span> 📋
+              </button>
+            </div>
+            <div class="text-[10px] sm:text-xs text-gray-300 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
+              <span>القتلات: <strong id="hud-kills-count" class="text-red-400">0</strong></span>
+              <span class="text-amber-400 font-bold">★ 4,850</span>
+            </div>
+          </div>
+        </div>
+
+        <nav class="flex items-center gap-1 sm:gap-1.5 bg-black/50 p-1 rounded-xl border border-white/10 backdrop-blur-md">
+          <button onclick="switchScreen('lobby')" id="nav-lobby" class="ff-nav-btn active px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold flex items-center gap-1">
+            <span>🏠</span><span>اللوبي</span>
+          </button>
+          <button onclick="switchScreen('vault')" id="nav-vault" class="ff-nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold flex items-center gap-1">
+            <span>👕</span><span>الخزنة (18)</span>
+          </button>
+          <button onclick="switchScreen('weapons')" id="nav-weapons" class="ff-nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold flex items-center gap-1 text-amber-300">
+            <span>🔫</span><span>الأسلحة (10)</span>
+          </button>
+          <button onclick="openModal('friends')" id="nav-friends" class="ff-nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold flex items-center gap-1 text-emerald-300">
+            <span>👥</span><span>الأصدقاء</span>
+          </button>
+          <button onclick="openModal('events')" id="nav-events" class="ff-nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold flex items-center gap-1 relative">
+            <span class="red-dot"></span>
+            <span>🎡</span><span>الأحداث</span>
+          </button>
+          <button onclick="openModal('dev')" id="nav-dev" class="hidden" aria-hidden="true" tabindex="-1">
+            المطور
+          </button>
+        </nav>
+      </div>
+
+      <!-- رصيد الجواهر والذهب وشحن الجواهر -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="ff-panel flex items-center gap-2 px-3 py-1.5 rounded-xl border border-cyan-400/30">
+          <span class="text-base">💎</span>
+          <span id="diamond-balance" class="text-xs sm:text-sm font-black text-cyan-300">520</span>
+          <button onclick="openModal('topup')" class="w-5 h-5 rounded bg-gradient-to-b from-cyan-300 to-cyan-500 text-gray-950 font-black text-xs flex items-center justify-center shadow">+</button>
+        </div>
+
+        <div class="ff-panel flex items-center gap-2 px-3 py-1.5 rounded-xl border border-amber-400/30">
+          <span class="text-base">🪙</span>
+          <span id="gold-balance" class="text-xs sm:text-sm font-black text-amber-300">135,582</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 2. شاشة اللوبي الرئيسية (LOBBY SCREEN) -->
+    <!-- ========================================================= -->
+    <main id="screen-lobby" class="flex-1 flex flex-col justify-between my-1.5 sm:my-2 relative min-h-0">
+      <div class="w-full flex items-start justify-between gap-2 min-w-0">
+        <!-- معلومات الزي والسلاح والمهام المصغرة -->
+        <div class="pointer-events-auto flex flex-col gap-1.5 sm:gap-2 w-40 sm:w-56 md:w-64 shrink-0">
+          <div class="ff-panel rounded-xl p-2 sm:p-2.5 border-r-4 border-r-fuchsia-500 shadow-lg">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-bold text-fuchsia-300 truncate">الزي المجهز حالياً</span>
+              <button onclick="switchScreen('vault')" class="text-[10px] text-amber-400 hover:underline font-bold shrink-0">تغيير ◀</button>
+            </div>
+            <div id="lobby-equipped-name" class="text-xs sm:text-sm font-black text-white mt-0.5 truncate">حزمة مشكلة دودل</div>
+            <div class="flex items-center justify-between gap-1 mt-1.5 pt-1.5 border-t border-white/10">
+              <span class="text-[10px] font-bold text-amber-300 truncate">السلاح المحمول</span>
+              <button onclick="switchScreen('weapons')" class="text-[10px] text-cyan-300 hover:underline font-bold shrink-0">تبديل ◀</button>
+            </div>
+            <div id="lobby-equipped-weapon" class="text-[11px] sm:text-xs font-extrabold text-amber-200 mt-0.5 truncate">MP40 - الكوبرا النارية</div>
+          </div>
+
+          <div class="ff-panel rounded-xl p-2 sm:p-2.5 border border-cyan-400/25 hidden sm:block">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-cyan-300">🎯 مهام الجواهر</span>
+              <span class="text-[10px] text-amber-300 font-bold">جواهر فورية</span>
+            </div>
+            <div id="lobby-mini-missions" class="space-y-1.5 text-[11px]"></div>
+          </div>
+
+          <!-- بطاقة الفريق والأصدقاء النشطين في اللوبي -->
+          <div class="ff-panel rounded-xl p-2 sm:p-2.5 border border-emerald-400/30 hidden md:block">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-emerald-300">👥 فريق اللوبي</span>
+              <button onclick="openModal('friends')" class="text-[10px] text-amber-300 hover:underline font-bold">+ دعوة ID</button>
+            </div>
+            <div id="lobby-squad-list" class="space-y-1 text-[11px] text-gray-200"></div>
+          </div>
+        </div>
+
+        <!-- أيقونات الأحداث السريعة -->
+        <div class="pointer-events-auto flex flex-col gap-1.5 sm:gap-2 items-end w-44 sm:w-56 md:w-64 shrink-0">
+          <button onclick="openModal('events', 'spin')" class="ff-panel w-full group relative flex items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border-amber-400/50 hover:border-amber-300 transition shadow-lg text-right">
+            <span class="red-dot"></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-[11px] sm:text-xs font-black text-amber-300 truncate">عجلة الجوائز الخاصة</div>
+              <div class="text-[9px] sm:text-[10px] text-gray-300 truncate">جوائز كبرى ورموز طاقة!</div>
+            </div>
+            <span class="text-lg sm:text-2xl shrink-0 group-hover:rotate-45 transition-transform duration-300">🎡</span>
+          </button>
+
+          <button onclick="switchScreen('weapons')" class="ff-panel w-full group flex items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border-amber-500/40 hover:border-amber-300 transition shadow-lg text-right">
+            <div class="min-w-0 flex-1">
+              <div class="text-[11px] sm:text-xs font-black text-amber-300 truncate">حمل سلاح في اللوبي</div>
+              <div class="text-[9px] sm:text-[10px] text-gray-300 truncate">10 أسلحة وسكنات 3D</div>
+            </div>
+            <span class="text-lg sm:text-2xl shrink-0">🔫</span>
+          </button>
+
+          <button onclick="openModal('events', 'daily')" class="ff-panel w-full group flex items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border-purple-400/40 hover:border-purple-300 transition shadow-lg text-right">
+            <div class="min-w-0 flex-1">
+              <div class="text-[11px] sm:text-xs font-black text-purple-300 truncate">تسجيل الدخول</div>
+              <div class="text-[9px] sm:text-[10px] text-gray-300 truncate">100 💎 مجاناً</div>
+            </div>
+            <span class="text-lg sm:text-2xl shrink-0">🎁</span>
+          </button>
+
+          <button onclick="openModal('topup')" class="ff-panel w-full group flex items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border-cyan-400/40 hover:border-cyan-300 transition shadow-lg text-right">
+            <div class="min-w-0 flex-1">
+              <div class="text-[11px] sm:text-xs font-black text-cyan-300 truncate">مكافأة الشحن</div>
+              <div class="text-[9px] sm:text-[10px] text-gray-300 truncate">بونص +100%</div>
+            </div>
+            <span class="text-lg sm:text-2xl shrink-0">💎</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- شريط الحركات السريعة + اختيار طور القتال وزر الدخول الفوري للقتال -->
+      <div class="flex flex-wrap items-end justify-between gap-2 px-0.5 sm:px-2 pb-1">
+
+        <!-- شريط الحركات -->
+        <div class="pointer-events-auto ff-panel rounded-xl p-2 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[11px] font-bold text-amber-300">🕺 حركات اللوبي</span>
+            <div class="flex items-center gap-1">
+              <button onclick="adjustZoom(-0.6)" class="px-2 py-0.5 rounded bg-white/10 hover:bg-amber-400/30 text-xs font-bold">+</button>
+              <button onclick="adjustZoom(0.6)" class="px-2 py-0.5 rounded bg-white/10 hover:bg-amber-400/30 text-xs font-bold">-</button>
+              <button onclick="toggleAutoRotate()" id="lobby-rotate-btn" class="px-2 py-0.5 rounded bg-white/10 hover:bg-amber-400/30 text-[10px] font-bold">🔄 تدوير</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto max-w-[92vw] sm:max-w-none pb-0.5">
+            <button onclick="setAnimation('idle')" class="lobby-anim-btn control-pill active px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0">🧍 وقوف</button>
+            <button onclick="setAnimation('dj')" class="lobby-anim-btn control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0">🎧 دي جي</button>
+            <button onclick="setAnimation('flex')" class="lobby-anim-btn control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0">🔥 قوة</button>
+            <button onclick="setAnimation('jump')" class="lobby-anim-btn control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0">⚡ بويا</button>
+            <button onclick="setAnimation('samurai')" class="lobby-anim-btn control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0">⚔️ ساموراي</button>
+            <button onclick="setAnimation('aura')" class="lobby-anim-btn control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0">🌌 هالة</button>
+          </div>
+        </div>
+
+        <!-- اختيار طور القتال وزر الدخول لساحة القتال -->
+        <div class="pointer-events-auto flex items-stretch gap-2 mr-auto">
+          <div class="relative">
+            <button onclick="toggleModeDropdown()" class="ff-panel h-full px-3.5 py-2 rounded-xl border-amber-400/45 hover:border-amber-400 flex items-center gap-2.5 text-right transition cursor-pointer">
+              <span id="selected-mode-icon" class="text-2xl">🏆</span>
+              <div>
+                <div class="text-[10px] text-amber-300 font-bold flex items-center gap-1">
+                  <span>طور القتال</span>
+                  <span>▲</span>
+                </div>
+                <div id="selected-mode-name" class="text-xs sm:text-sm font-black text-white">باتل رويال (Battle Royale)</div>
+                <div id="selected-mode-map" class="text-[10px] text-gray-400">ساحة برمودا • 10 خصوم</div>
+              </div>
+            </button>
+
+            <!-- قائمة أطوار القتال الخمسة -->
+            <div id="modes-dropdown" class="hidden absolute bottom-full left-0 mb-2 w-72 ff-panel rounded-xl p-2 border border-amber-400/50 shadow-2xl space-y-1 z-30">
+              <div class="text-xs font-black text-amber-300 px-2 py-1 border-b border-white/10">اختر طور القتال المباشر</div>
+
+              <button onclick="selectCombatMode('br', 'باتل رويال (Battle Royale)', 'ساحة برمودا • 10 خصوم', '🏆')" class="w-full p-2 rounded-lg hover:bg-amber-500/20 flex items-center gap-2.5 text-right transition cursor-pointer">
+                <span class="text-xl">🏆</span>
+                <div>
+                  <div class="text-xs font-black text-white">باتل رويال (Battle Royale)</div>
+                  <div class="text-[10px] text-amber-300">قتال حر حتى البقاء الأخير</div>
+                </div>
+              </button>
+
+              <button onclick="selectCombatMode('cs', 'كلاش سكواد 4v4 (Clash Squad)', 'مواجهة فرق • 8 خصوم', '⚔️')" class="w-full p-2 rounded-lg hover:bg-amber-500/20 flex items-center gap-2.5 text-right transition cursor-pointer">
+                <span class="text-xl">⚔️</span>
+                <div>
+                  <div class="text-xs font-black text-white">كلاش سكواد 4v4 (Clash Squad)</div>
+                  <div class="text-[10px] text-cyan-300">اشتباك سريع ومكافآت عالية</div>
+                </div>
+              </button>
+
+              <button onclick="selectCombatMode('lw', 'الذئب الوحيد 1v1 (Lone Wolf)', 'مبارزة مباشرة • خصم شرس', '🐺')" class="w-full p-2 rounded-lg hover:bg-amber-500/20 flex items-center gap-2.5 text-right transition cursor-pointer">
+                <span class="text-xl">🐺</span>
+                <div>
+                  <div class="text-xs font-black text-white">الذئب الوحيد 1v1 (Lone Wolf)</div>
+                  <div class="text-[10px] text-red-300">مبارزة مهارات فردية</div>
+                </div>
+              </button>
+
+              <button onclick="selectCombatMode('zombie', 'الزومبي / بقاء الليل', 'موجات زومبي متصاعدة', '🧟')" class="w-full p-2 rounded-lg hover:bg-amber-500/20 flex items-center gap-2.5 text-right transition cursor-pointer">
+                <span class="text-xl">🧟</span>
+                <div>
+                  <div class="text-xs font-black text-white">الزومبي / بقاء الليل (Zombie)</div>
+                  <div class="text-[10px] text-emerald-300">تصدي لموجات الزومبي الليلية</div>
+                </div>
+              </button>
+
+              <button onclick="selectCombatMode('training', 'ساحة التدريب الحر', 'أهداف متحركة وذخيرة لا نهائية', '🎯')" class="w-full p-2 rounded-lg hover:bg-amber-500/20 flex items-center gap-2.5 text-right transition cursor-pointer">
+                <span class="text-xl">🎯</span>
+                <div>
+                  <div class="text-xs font-black text-white">ساحة التدريب الحر (Training)</div>
+                  <div class="text-[10px] text-purple-300">اختبر سكنك وإطلاق النار بحرية</div>
+                </div>
+              </button>
+
+              <button onclick="selectCombatMode('open_world', 'العالم الكبير المفتوح (Open World)', 'جزيرة واسعة • أبراج وأعداء • استكشاف', '🌍')" class="w-full p-2 rounded-lg hover:bg-emerald-500/20 flex items-center gap-2.5 text-right transition cursor-pointer border border-emerald-400/25">
+                <span class="text-xl">🌍</span>
+                <div>
+                  <div class="text-xs font-black text-emerald-300">العالم الكبير المفتوح (Open World)</div>
+                  <div class="text-[10px] text-cyan-200">خريطة واسعة جداً مع معالم وخصوم</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <button onclick="enterCombatArena()" id="main-start-btn" class="ff-start-btn px-6 sm:px-9 py-3 rounded-xl font-black text-sm sm:text-lg tracking-wider flex flex-col items-center justify-center cursor-pointer">
+            <span>بدء القتال</span>
+            <span class="text-[9px] font-bold opacity-85">ENTER ARENA</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- 3. واجهة الخزنة الواسعة (18 حزمة + فلاتر + بحث) -->
+    <!-- ========================================================= -->
+    <main id="screen-vault" class="hidden flex-1 flex flex-col md:flex-row items-stretch justify-between gap-3 my-2 overflow-hidden">
+
+      <section class="pointer-events-auto w-full md:w-[460px] lg:w-[510px] h-[50%] md:h-full flex rounded-xl overflow-hidden ff-panel shadow-2xl border border-white/15">
+
+        <!-- القائمة الجانبية للخزنة -->
+        <aside class="w-24 sm:w-28 bg-black/65 border-l border-white/10 flex flex-col justify-between py-1.5 shrink-0">
+          <div class="flex flex-col gap-1 px-1.5">
+            <button onclick="switchVaultTab('fashion')" data-vtab="fashion" class="vtab-btn ff-tab-active py-2 px-2 rounded-lg text-xs text-right flex items-center justify-between transition">
+              <span>الملابس</span>
+              <span class="text-[10px] font-bold">18</span>
+            </button>
+            <button onclick="switchVaultTab('emotes')" data-vtab="emotes" class="vtab-btn py-2 px-2 rounded-lg text-xs text-gray-300 hover:bg-white/10 text-right flex items-center justify-between transition">
+              <span>رقصة</span>
+              <span class="text-[10px] text-amber-400">8</span>
+            </button>
+            <button onclick="switchScreen('lobby')" class="py-2 px-2 rounded-lg text-xs text-cyan-300 hover:bg-cyan-500/15 text-right flex items-center justify-between transition mt-2 border border-cyan-500/20">
+              <span>اللوبي</span>
+              <span>↩</span>
+            </button>
+          </div>
+
+          <div class="px-2 pt-2 border-t border-white/10 text-[10px] text-gray-400 space-y-1 hidden sm:block">
+            <div class="flex justify-between">
+              <span>المملوكة:</span>
+              <span id="unlocked-count" class="text-amber-400 font-bold">11 / 18</span>
+            </div>
+            <div class="flex justify-between">
+              <span>الرقصات:</span>
+              <span class="text-cyan-400 font-bold">8 / 8</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- منطقة التصنيفات والبحث والشبكة -->
+        <div class="flex-1 flex flex-col p-2.5 overflow-hidden">
+          <!-- شريط البحث والندرة -->
+          <div class="flex items-center gap-1.5 mb-2 shrink-0">
+            <div class="relative flex-1">
+              <input
+                type="text"
+                id="search-input"
+                oninput="renderVaultGrid()"
+                placeholder="ابحث عن حزمة أو سكن..."
+                class="w-full bg-black/60 border border-white/15 rounded-md py-1.5 pr-7 pl-2 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-amber-400"
+              />
+              <svg class="w-3.5 h-3.5 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </div>
+
+            <select id="rarity-filter" onchange="renderVaultGrid()" class="bg-black/60 border border-white/15 rounded-md py-1.5 px-2 text-xs text-gray-200 focus:outline-none focus:border-amber-400">
+              <option value="all">كل الندرات</option>
+              <option value="mythic">خرافي</option>
+              <option value="legendary">أسطوري</option>
+              <option value="epic">ملحمي</option>
+            </select>
+          </div>
+
+          <!-- أزرار تصنيف الفئات -->
+          <div id="category-pills" class="flex items-center gap-1 overflow-x-auto pb-1.5 mb-2 shrink-0 custom-scrollbar">
+            <button onclick="selectCategory('all')" data-cat="all" class="cat-pill ff-tab-active px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0">الكل (18)</button>
+            <button onclick="selectCategory('legendary_bundles')" data-cat="legendary_bundles" class="cat-pill bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0">الحزم الأسطورية</button>
+            <button onclick="selectCategory('ninja_anime')" data-cat="ninja_anime" class="cat-pill bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0">النينجا والأنمي</button>
+            <button onclick="selectCategory('samurai_knights')" data-cat="samurai_knights" class="cat-pill bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0">الساموراي والفرسان</button>
+            <button onclick="selectCategory('space_cyber')" data-cat="space_cyber" class="cat-pill bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0">الفضاء والسايبربانك</button>
+            <button onclick="selectCategory('special')" data-cat="special" class="cat-pill bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0">الحزم الخاصة</button>
+          </div>
+
+          <div id="items-grid" class="flex-1 grid grid-cols-3 gap-2 overflow-y-auto custom-scrollbar pr-0.5 content-start"></div>
+        </div>
+      </section>
+
+      <!-- معاينة الشخصية 3D في الخزنة -->
+      <section class="pointer-events-none flex-1 flex flex-col justify-between relative">
+        <div class="flex items-start justify-between w-full px-1 sm:px-3">
+          <div class="pointer-events-auto ff-panel rounded-lg p-1.5 flex flex-col items-center gap-1.5 w-14 sm:w-16">
+            <span class="text-[10px] font-bold text-amber-300 border-b border-white/10 w-full text-center pb-0.5">يشمل</span>
+            <div id="include-head" class="w-10 h-10 rounded bg-white/5 border border-white/15 flex items-center justify-center text-lg">👾</div>
+            <div id="include-top" class="w-10 h-10 rounded bg-white/5 border border-white/15 flex items-center justify-center text-lg">🧥</div>
+            <div id="include-bottom" class="w-10 h-10 rounded bg-white/5 border border-white/15 flex items-center justify-center text-lg">👖</div>
+            <div id="include-shoes" class="w-10 h-10 rounded bg-white/5 border border-white/15 flex items-center justify-center text-lg">👟</div>
+          </div>
+
+          <div class="pointer-events-auto flex flex-wrap justify-end gap-1.5 max-w-[240px] sm:max-w-none">
+            <button onclick="setAnimation('idle')" class="control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold">🧍 وقوف</button>
+            <button onclick="setAnimation('dj')" class="control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold">🎧 دي جي</button>
+            <button onclick="setAnimation('flex')" class="control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold">🔥 قوة</button>
+            <button onclick="setAnimation('samurai')" class="control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold">⚔️ ساموراي</button>
+            <button onclick="setAnimation('aura')" class="control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold">🌌 هالة</button>
+          </div>
+        </div>
+
+        <div class="pointer-events-auto flex flex-wrap items-end justify-between gap-2 px-1 sm:px-4 pb-1">
+          <div class="ff-panel rounded-lg px-3.5 py-2 border-r-4 border-r-amber-400 shadow-xl max-w-xs">
+            <div class="flex items-center gap-2">
+              <span id="current-bundle-badge" class="px-1.5 py-0.5 rounded bg-red-500/20 border border-red-400/50 text-[10px] font-extrabold text-red-300">خرافي</span>
+              <span id="current-bundle-effect" class="text-[10px] text-amber-300 font-bold"></span>
+            </div>
+            <h2 id="current-bundle-name" class="text-sm sm:text-base font-black text-amber-300 mt-0.5">حزمة مشكلة دودل</h2>
+            <p id="current-bundle-desc" class="text-[11px] text-cyan-200 mt-0.5">بدلة الظل النيون مع لهب اليدين وروح الشبح الخلفية</p>
+          </div>
+
+          <button id="vault-action-btn" onclick="handleVaultPrimaryAction()" class="ff-start-btn px-6 sm:px-8 py-2.5 sm:py-3 rounded-lg font-black text-sm sm:text-base tracking-wide flex items-center gap-2 cursor-pointer">
+            <span id="vault-action-text">تجهيز الحزمة ✓</span>
+          </button>
+          <button onclick="openSendGiftModalForSelected()" class="px-4 py-2.5 sm:py-3 rounded-lg bg-gradient-to-r from-fuchsia-600 to-purple-700 hover:brightness-110 text-white font-black text-xs sm:text-sm border border-fuchsia-300/40 shadow-lg cursor-pointer">
+            🎁 إرسال لصديق (ID)
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- 3B. واجهة نظام الأسلحة وحملها في اللوبي (WEAPONS ARSENAL) -->
+    <!-- ========================================================= -->
+    <main id="screen-weapons" class="hidden flex-1 flex flex-col md:flex-row items-stretch justify-between gap-3 my-2 overflow-hidden">
+
+      <section class="pointer-events-auto w-full md:w-[460px] lg:w-[510px] h-[52%] md:h-full flex flex-col rounded-xl overflow-hidden ff-panel shadow-2xl border border-white/15 p-3">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+          <div>
+            <h2 class="text-sm sm:text-base font-black text-amber-300">🔫 ترسانة الأسلحة والسكنات (10)</h2>
+            <p class="text-[10px] text-gray-300">اختر سلاحاً ليحمله اللاعب مباشرة في اللوبي وساحة القتال</p>
+          </div>
+          <button onclick="switchScreen('lobby')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-amber-400/25 text-xs font-bold text-cyan-300">اللوبي ↩</button>
+        </div>
+
+        <div id="weapons-grid" class="flex-1 grid grid-cols-2 gap-2 overflow-y-auto custom-scrollbar pr-0.5 content-start"></div>
+      </section>
+
+      <section class="pointer-events-none flex-1 flex flex-col justify-between relative">
+        <div class="flex items-start justify-end w-full px-1 sm:px-3">
+          <div class="pointer-events-auto ff-panel rounded-xl p-3 border-r-4 border-r-amber-400 shadow-xl w-64 space-y-2">
+            <div class="flex items-center justify-between">
+              <span id="weapon-detail-type" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-extrabold">SMG</span>
+              <span id="weapon-detail-rarity" class="text-[10px] font-bold text-red-400">خرافي</span>
+            </div>
+            <h3 id="weapon-detail-name" class="text-sm font-black text-white">MP40 - الكوبرا النارية</h3>
+            <p id="weapon-detail-desc" class="text-[11px] text-gray-300">معدل إطلاق نار فائق وسكن لهب قرمزي</p>
+            <div class="space-y-1.5 pt-1 text-[11px]">
+              <div>
+                <div class="flex justify-between text-gray-300"><span>الضرر (Damage)</span><span id="weapon-stat-dmg" class="text-amber-300 font-bold">88</span></div>
+                <div class="w-full h-1.5 bg-black/70 rounded-full overflow-hidden"><div id="weapon-bar-dmg" class="h-full bg-red-500" style="width:88%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-gray-300"><span>معدل الإطلاق (Rate)</span><span id="weapon-stat-rate" class="text-cyan-300 font-bold">94</span></div>
+                <div class="w-full h-1.5 bg-black/70 rounded-full overflow-hidden"><div id="weapon-bar-rate" class="h-full bg-cyan-400" style="width:94%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pointer-events-auto flex items-end justify-end gap-2 px-1 sm:px-4 pb-1">
+          <button onclick="toggleLobbyWeaponCarry()" id="toggle-carry-btn" class="control-pill px-4 py-2.5 rounded-lg text-xs sm:text-sm font-black">
+            ✋ إخفاء/إظهار السلاح
+          </button>
+          <button onclick="equipSelectedWeapon()" id="equip-weapon-btn" class="ff-start-btn px-6 py-2.5 rounded-lg font-black text-sm sm:text-base cursor-pointer">
+            حمل السلاح في اللوبي ✓
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- 4. واجهة ساحة القتال التفاعلية 3D (COMBAT ARENA HUD) -->
+    <!-- ========================================================= -->
+    <main id="screen-combat" class="hidden flex-1 flex flex-col justify-between relative">
+
+      <!-- الشريط العلوي لساحة القتال -->
+      <div class="w-full flex flex-wrap items-center justify-between gap-2">
+        <div class="pointer-events-auto ff-panel px-3.5 py-2 rounded-xl border-r-4 border-r-red-500 flex items-center gap-3 shadow-lg">
+          <div>
+            <div id="combat-mode-title" class="text-xs sm:text-sm font-black text-amber-300">باتل رويال (Battle Royale)</div>
+            <div class="text-[11px] text-gray-300 flex items-center gap-3">
+              <span>القتلات: <strong id="combat-kills" class="text-red-400 text-sm">0</strong></span>
+              <span>الموجة: <strong id="combat-wave" class="text-cyan-300">1</strong></span>
+              <span>الأعداء المتبقون: <strong id="combat-enemies-left" class="text-amber-300">0</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pointer-events-auto flex items-center gap-2">
+          <div class="ff-panel px-3 py-1.5 rounded-xl text-xs font-extrabold text-amber-200">
+            💰 +<span id="combat-earned-gold">0</span> ذهب
+          </div>
+          <button onclick="exitCombatToLobby()" class="px-3.5 py-2 rounded-xl bg-red-600/90 hover:bg-red-500 text-white font-black text-xs sm:text-sm shadow-lg border border-red-300/40 cursor-pointer">
+            العودة للوبي ↩
+          </button>
+        </div>
+      </div>
+
+      <!-- مؤشرات الصحة والدرع والذخيرة + أزرار التحكم اللمسية/القتالية -->
+      <div class="w-full flex flex-wrap items-end justify-between gap-3 pb-1">
+
+        <!-- أزرار الحركة اللمسية (للهواتف والماوس) + توجيهات الكيبورد -->
+        <div class="pointer-events-auto flex flex-col gap-1.5">
+          <div class="ff-panel px-2.5 py-1 rounded-lg text-[10px] text-cyan-200 hidden sm:block">
+            تحريك: <strong>WASD / الأسهم</strong> • قفز: <strong>Space</strong> • إطلاق نار: <strong>كليك / زر إطلاق</strong> • تدوير: <strong>سحب الماوس</strong>
+          </div>
+          <div class="grid grid-cols-3 gap-1 w-32">
+            <div></div>
+            <button onmousedown="setMoveKey('forward', true)" onmouseup="setMoveKey('forward', false)" onmouseleave="setMoveKey('forward', false)" ontouchstart="setMoveKey('forward', true)" ontouchend="setMoveKey('forward', false)" class="control-pill py-2 rounded-lg text-xs font-black">▲</button>
+            <div></div>
+            <button onmousedown="setMoveKey('left', true)" onmouseup="setMoveKey('left', false)" onmouseleave="setMoveKey('left', false)" ontouchstart="setMoveKey('left', true)" ontouchend="setMoveKey('left', false)" class="control-pill py-2 rounded-lg text-xs font-black">◀</button>
+            <button onmousedown="setMoveKey('backward', true)" onmouseup="setMoveKey('backward', false)" onmouseleave="setMoveKey('backward', false)" ontouchstart="setMoveKey('backward', true)" ontouchend="setMoveKey('backward', false)" class="control-pill py-2 rounded-lg text-xs font-black">▼</button>
+            <button onmousedown="setMoveKey('right', true)" onmouseup="setMoveKey('right', false)" onmouseleave="setMoveKey('right', false)" ontouchstart="setMoveKey('right', true)" ontouchend="setMoveKey('right', false)" class="control-pill py-2 rounded-lg text-xs font-black">▶</button>
+          </div>
+        </div>
+
+        <!-- عداد الصحة والدرع والذخيرة -->
+        <div class="pointer-events-auto ff-panel p-3 rounded-xl border border-white/15 w-64 sm:w-72 space-y-2 shadow-xl">
+          <div>
+            <div class="flex justify-between text-[11px] font-bold mb-0.5">
+              <span class="text-cyan-300">🛡️ الدرع (Armor)</span>
+              <span id="combat-armor-text">100 / 100</span>
+            </div>
+            <div class="w-full h-2 bg-black/70 rounded-full overflow-hidden">
+              <div id="combat-armor-bar" class="h-full bg-gradient-to-r from-cyan-500 to-blue-400 transition-all duration-150" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] font-bold mb-0.5">
+              <span class="text-emerald-400">❤️ الصحة (HP)</span>
+              <span id="combat-hp-text">200 / 200</span>
+            </div>
+            <div class="w-full h-2.5 bg-black/70 rounded-full overflow-hidden">
+              <div id="combat-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-150" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-white/10 text-xs">
+            <span class="text-amber-300 font-extrabold">🔫 الذخيرة: <span id="combat-ammo">30</span> / ∞</span>
+            <button onclick="reloadWeapon()" class="px-2 py-0.5 rounded bg-white/10 hover:bg-amber-400/30 text-[11px] font-bold">إعادة تعبئة (R)</button>
+          </div>
+        </div>
+
+        <!-- أزرار القفز وإطلاق النار -->
+        <div class="pointer-events-auto flex items-center gap-2.5">
+          <button onclick="triggerJump()" class="control-pill px-4 py-3 rounded-2xl font-black text-xs sm:text-sm shadow-lg cursor-pointer">
+            ⚡ قفز
+          </button>
+          <button onmousedown="fireWeapon()" ontouchstart="fireWeapon()" class="px-6 py-4 rounded-2xl bg-gradient-to-b from-red-500 to-rose-700 hover:brightness-110 active:scale-95 text-white font-black text-sm sm:text-base shadow-[0_0_24px_rgba(239,68,68,0.65)] border border-red-300/60 cursor-pointer">
+            🔥 إطلاق نار
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 5. نافذة الأحداث وعجلة الجواهر -->
+  <!-- ========================================================= -->
+  <div id="modal-events" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="ff-panel w-full max-w-3xl max-h-[90vh] rounded-2xl border-2 border-amber-400/50 shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-amber-500/20 via-purple-900/40 to-transparent border-b border-white/15">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🎡</span>
+          <h2 class="text-lg sm:text-xl font-black text-amber-300">مركز الأحداث والحظ الملكي</h2>
+        </div>
+        <button onclick="closeModals()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-red-500/80 text-white font-black flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="flex gap-2 px-5 pt-3 border-b border-white/10 pb-2">
+        <button onclick="switchEventSubTab('spin')" id="ev-tab-spin" class="ff-tab-active px-4 py-1.5 rounded-lg text-xs sm:text-sm">🎡 عجلة الجواهر الكبرى</button>
+        <button onclick="switchEventSubTab('daily')" id="ev-tab-daily" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm bg-white/5 text-gray-300 hover:bg-white/10">🎁 الدخول اليومي</button>
+        <button onclick="switchEventSubTab('missions')" id="ev-tab-missions" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm bg-white/5 text-gray-300 hover:bg-white/10">🎯 مهام الجواهر</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto custom-scrollbar flex-1">
+        <!-- عجلة الجوائز الخاصة المستوحاة من الصورة (شبكة جوائز كبرى ورموز طاقة) -->
+        <div id="ev-content-spin" class="flex flex-col lg:flex-row items-center justify-between gap-6">
+          <div class="flex-1 w-full">
+            <div class="flex items-center justify-between mb-3">
+              <div class="text-xs font-extrabold text-amber-300 text-center lg:text-right">
+                ⚡ جوائز العجلة الخاصة (حزم كبرى • رموز نار • أسلحة نادرة)
+              </div>
+              <span id="royale-spin-status" class="text-[11px] font-bold text-cyan-300">جاهزة للدوران</span>
+            </div>
+            <div id="hex-royale-grid" class="grid grid-cols-3 gap-2.5 max-w-md mx-auto p-2 rounded-2xl bg-black/35 border border-amber-400/25"></div>
+          </div>
+
+          <div class="flex flex-col gap-3 max-w-xs text-center lg:text-right bg-black/35 p-4 rounded-xl border border-white/10">
+            <div class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold inline-block self-center lg:self-start">
+              🔥 حد أقصى: 1 للحزم الكبرى
+            </div>
+            <h3 class="text-lg font-black text-white">لفّ عجلة الجوائز واجمع رموز الطاقة!</h3>
+            <p id="royale-last-prize" class="text-xs text-cyan-200 leading-relaxed">
+              اضغط على زر اللفة لتحديد الجائزة المضيئة وربح الحزم أو الجواهر أو الأسلحة.
+            </p>
+            <div class="flex gap-2.5 mt-2">
+              <button onclick="spinRoyaleHexWheel(1, 50)" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-gray-950 font-black text-xs sm:text-sm hover:brightness-110 shadow-lg cursor-pointer">
+                <div>لفة واحدة</div>
+                <div class="text-[11px]">50 💎</div>
+              </button>
+              <button onclick="spinRoyaleHexWheel(5, 200)" class="flex-1 py-2.5 px-3 rounded-xl ff-start-btn text-xs sm:text-sm cursor-pointer">
+                <div>5 لفات</div>
+                <div class="text-[11px]">200 💎</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ev-content-daily" class="hidden space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="ff-card p-3 rounded-xl text-center border-emerald-400/50">
+              <div class="text-xs text-emerald-400 font-bold">اليوم 1</div>
+              <div class="text-3xl my-2">💎</div>
+              <div class="text-sm font-black text-white">100 جوهرة</div>
+              <button id="claim-day-1" onclick="claimDailyReward(1, 100, 0)" class="mt-2 w-full py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black text-xs">استلام مجاني</button>
+            </div>
+            <div class="ff-card p-3 rounded-xl text-center">
+              <div class="text-xs text-amber-300 font-bold">اليوم 2</div>
+              <div class="text-3xl my-2">🪙</div>
+              <div class="text-sm font-black text-white">5,000 ذهب</div>
+              <button id="claim-day-2" onclick="claimDailyReward(2, 0, 5000)" class="mt-2 w-full py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs">استلام مجاني</button>
+            </div>
+            <div class="ff-card p-3 rounded-xl text-center">
+              <div class="text-xs text-cyan-300 font-bold">اليوم 3</div>
+              <div class="text-3xl my-2">💎</div>
+              <div class="text-sm font-black text-white">250 جوهرة</div>
+              <button id="claim-day-3" onclick="claimDailyReward(3, 250, 0)" class="mt-2 w-full py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-gray-950 font-black text-xs">استلام مجاني</button>
+            </div>
+            <div class="ff-card p-3 rounded-xl text-center border-amber-400/50">
+              <div class="text-xs text-red-400 font-bold">اليوم 7 (الكبرى)</div>
+              <div class="text-3xl my-2">👹</div>
+              <div class="text-sm font-black text-amber-300">الشيطان القرمزي</div>
+              <button id="claim-day-7" onclick="claimBundleReward('crimson', 'claim-day-7')" class="mt-2 w-full py-1.5 rounded-lg ff-start-btn font-black text-xs">فتح الحزمة</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ev-content-missions" class="hidden space-y-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 6. نافذة شحن الجواهر الفوري -->
+  <!-- ========================================================= -->
+  <div id="modal-topup" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="ff-panel w-full max-w-2xl rounded-2xl border-2 border-cyan-400/50 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-cyan-600/30 via-blue-900/40 to-transparent border-b border-white/15">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">💎</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-cyan-300">مركز شحن الجواهر الفوري</h2>
+            <p class="text-[11px] text-gray-300">مكافأة +100% جواهر إضافية وفتح حزمة الساموراي الإمبراطوري!</p>
+          </div>
+        </div>
+        <button onclick="closeModals()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-red-500/80 text-white font-black flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <button onclick="purchaseDiamonds(100, 100)" class="ff-card p-3 rounded-xl text-center hover:border-cyan-400 cursor-pointer">
+            <div class="text-xs text-emerald-400 font-bold">+100 بونص</div>
+            <div class="text-3xl my-1.5">💎</div>
+            <div class="text-base font-black text-white">100 جوهرة</div>
+            <div class="mt-2 py-1 rounded bg-cyan-500 text-gray-950 font-black text-xs">شحن فوري</div>
+          </button>
+          <button onclick="purchaseDiamonds(310, 310)" class="ff-card p-3 rounded-xl text-center hover:border-cyan-400 cursor-pointer">
+            <div class="text-xs text-emerald-400 font-bold">+310 بونص</div>
+            <div class="text-3xl my-1.5">💎💎</div>
+            <div class="text-base font-black text-white">310 جوهرة</div>
+            <div class="mt-2 py-1 rounded bg-cyan-500 text-gray-950 font-black text-xs">شحن فوري</div>
+          </button>
+          <button onclick="purchaseDiamonds(520, 520)" class="ff-card p-3 rounded-xl text-center border-amber-400/60 cursor-pointer">
+            <div class="text-xs text-amber-300 font-bold">الأكثر طلباً +520</div>
+            <div class="text-3xl my-1.5">💠</div>
+            <div class="text-base font-black text-white">520 جوهرة</div>
+            <div class="mt-2 py-1 rounded ff-start-btn font-black text-xs">شحن فوري</div>
+          </button>
+          <button onclick="purchaseDiamonds(1060, 1060)" class="ff-card p-3 rounded-xl text-center hover:border-cyan-400 cursor-pointer">
+            <div class="text-xs text-emerald-400 font-bold">+1060 بونص</div>
+            <div class="text-3xl my-1.5">👑</div>
+            <div class="text-base font-black text-white">1,060 جوهرة</div>
+            <div class="mt-2 py-1 rounded bg-cyan-500 text-gray-950 font-black text-xs">شحن فوري</div>
+          </button>
+          <button onclick="purchaseDiamonds(2180, 2180)" class="ff-card p-3 rounded-xl text-center hover:border-cyan-400 cursor-pointer">
+            <div class="text-xs text-emerald-400 font-bold">+2180 بونص</div>
+            <div class="text-3xl my-1.5">🔥</div>
+            <div class="text-base font-black text-white">2,180 جوهرة</div>
+            <div class="mt-2 py-1 rounded bg-cyan-500 text-gray-950 font-black text-xs">شحن فوري</div>
+          </button>
+          <button onclick="purchaseDiamonds(5600, 5600)" class="ff-card p-3 rounded-xl text-center border-fuchsia-400/60 cursor-pointer">
+            <div class="text-xs text-fuchsia-300 font-bold">باقة VIP +5600</div>
+            <div class="text-3xl my-1.5">⚡</div>
+            <div class="text-base font-black text-white">5,600 جوهرة</div>
+            <div class="mt-2 py-1 rounded bg-gradient-to-r from-fuchsia-500 to-amber-400 text-gray-950 font-black text-xs">شحن فوري</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 7. نافذة الأصدقاء وإرسال الملابس عبر ID واللعب معهم -->
+  <!-- ========================================================= -->
+  <div id="modal-friends" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="ff-panel w-full max-w-3xl max-h-[90vh] rounded-2xl border-2 border-emerald-400/50 shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-emerald-600/25 via-teal-900/40 to-transparent border-b border-white/15">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">👥</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-emerald-300">الأصدقاء • إرسال الملابس • اللعب الجماعي بالـ ID</h2>
+            <p class="text-[11px] text-gray-300">معرّفك الخاص: <strong id="modal-my-id-text" class="text-amber-300">FF-804921</strong> — أضف صديقاً بأي ID وادعه للقتال أو أرسل له سكن</p>
+          </div>
+        </div>
+        <button onclick="closeModals()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-red-500/80 text-white font-black flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto custom-scrollbar space-y-5 flex-1">
+        <!-- إضافة صديق بمعرّف ID مختلف -->
+        <div class="bg-black/40 p-3.5 rounded-xl border border-emerald-400/25 flex flex-wrap items-center gap-2.5">
+          <input type="text" id="friend-id-input" placeholder="أدخل ID الصديق (مثال: FF-992811)" class="flex-1 min-w-[180px] bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+          <input type="text" id="friend-name-input" placeholder="اسم الصديق (اختياري)" class="w-40 bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+          <button onclick="addFriendById()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black text-xs cursor-pointer">
+            + إضافة للفرقة
+          </button>
+        </div>
+
+        <!-- إرسال ملابس وسكنات لصديق عبر ID -->
+        <div class="bg-black/40 p-3.5 rounded-xl border border-fuchsia-400/30 space-y-3">
+          <div class="text-xs font-black text-fuchsia-300">🎁 إرسال سكن / حزمة ملابس لصديق</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[10px] text-gray-300 mb-1">ID المستقبل</label>
+              <input type="text" id="gift-target-id" placeholder="مثال: FF-774120" class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-gray-300 mb-1">اختر الحزمة / السكن</label>
+              <select id="gift-bundle-select" class="w-full bg-black/60 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400"></select>
+            </div>
+            <div class="flex items-end">
+              <button onclick="sendBundleGiftToId()" class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-fuchsia-500 to-purple-600 hover:brightness-110 text-white font-black text-xs cursor-pointer">
+                إرسال الملابس الآن 🚀
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- قائمة الأصدقاء المتصلين -->
+        <div class="space-y-2">
+          <div class="text-xs font-black text-amber-300">قائمة الأصدقاء في الفرقة (يظهرون في اللوبي والقتال)</div>
+          <div id="friends-list-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 8. قائمة المطور الخاصة بك (PERSONAL DEVELOPER PANEL) -->
+  <!-- ========================================================= -->
+  <div id="modal-dev" class="hidden fixed inset-0 z-40 bg-black/85 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="ff-panel w-full max-w-3xl max-h-[90vh] rounded-2xl border-2 border-rose-500/60 shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-rose-600/30 via-amber-900/30 to-transparent border-b border-white/15">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🛠️</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-rose-300">قائمة المطور الخاصة (DEV ADMIN CONSOLE)</h2>
+            <p class="text-[11px] text-gray-300">تحكم كامل في السكنات، الأسلحة، الجواهر، إصلاح الشخصية، وإرسال الهدايا لأي ID</p>
+          </div>
+        </div>
+        <button onclick="closeModals()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-red-500/80 text-white font-black flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto custom-scrollbar space-y-4 flex-1 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button onclick="devGrantCurrency(5000, 50000)" class="p-3 rounded-xl bg-cyan-500/20 border border-cyan-400/50 hover:bg-cyan-500/30 font-black text-cyan-200 cursor-pointer">
+            💎 +5,000 جوهرة وذهب
+          </button>
+          <button onclick="devUnlockAllBundles()" class="p-3 rounded-xl bg-amber-500/20 border border-amber-400/50 hover:bg-amber-500/30 font-black text-amber-200 cursor-pointer">
+            👕 فتح كل الملابس (18)
+          </button>
+          <button onclick="devUnlockAllWeapons()" class="p-3 rounded-xl bg-purple-500/20 border border-purple-400/50 hover:bg-purple-500/30 font-black text-purple-200 cursor-pointer">
+            🔫 فتح كل الأسلحة (10)
+          </button>
+          <button onclick="devRepairCharacterVisibility()" class="p-3 rounded-xl bg-emerald-500/20 border border-emerald-400/50 hover:bg-emerald-500/30 font-black text-emerald-200 cursor-pointer">
+            🔧 إصلاح ظهور الشخصية
+          </button>
+        </div>
+
+        <div class="bg-black/45 p-3.5 rounded-xl border border-rose-400/25 space-y-2.5">
+          <div class="font-black text-rose-300">إرسال حزمة / سلاح لأي لاعب عبر ID (وضع المطور)</div>
+          <div class="flex flex-wrap gap-2">
+            <input type="text" id="dev-target-id" placeholder="أدخل ID اللاعب (مثال: FF-551029)" class="flex-1 min-w-[160px] bg-black/70 border border-white/15 rounded-lg px-3 py-2 text-white" />
+            <select id="dev-bundle-select" class="bg-black/70 border border-white/15 rounded-lg px-3 py-2 text-white"></select>
+            <button onclick="devSendBundleById()" class="px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-black cursor-pointer">
+              إرسال فوري ✓
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-black/45 p-3.5 rounded-xl border border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-gray-300">تغيير ID حسابك الحالي:</span>
+            <input type="text" id="dev-custom-my-id" placeholder="FF-VIP-001" class="mr-2 bg-black/70 border border-white/15 rounded-lg px-2.5 py-1 text-amber-300 font-bold" />
+          </div>
+          <button onclick="devApplyCustomMyId()" class="px-3.5 py-1.5 rounded-lg bg-amber-400 text-gray-950 font-black cursor-pointer">
+            تحديث الـ ID
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- لوحة المطوّر مخفية افتراضياً؛ افتحها بالاختصار Ctrl+Shift+F10 ثم رمز الدخول -->
+  <section id="developer-panel" dir="rtl" hidden aria-hidden="true" role="dialog" aria-label="لوحة المطوّر">
+    <div class="flex items-center justify-between gap-3 mb-3">
+      <h2 class="font-black text-lg text-amber-300">🛠️ لوحة المطوّر</h2>
+      <button type="button" onclick="closeDeveloperPanel()">إغلاق ✕</button>
+    </div>
+    <p class="text-xs text-gray-300 mb-3">أدوات تشخيص وإصلاح محلية. اللوحة مخفية عن واجهة اللاعبين افتراضياً.</p>
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button type="button" class="dev-primary" onclick="openModal('dev')">فتح لوحة الإدارة الكاملة</button>
+      <button type="button" onclick="devRepairCharacter()">إصلاح ظهور الشخصية</button>
+      <button type="button" onclick="devResetCamera()">إعادة ضبط الكاميرا</button>
+      <button type="button" onclick="devRefreshStatus()">تحديث التشخيص</button>
+      <button type="button" onclick="devToggleCharacter()">إظهار / إخفاء الشخصية</button>
+    </div>
+    <pre id="developer-panel-output">بانتظار التشخيص...</pre>
+    <p class="text-[10px] text-amber-200/80 mt-3">تنبيه: رمز الدخول داخل كود الواجهة ليس حماية أمنية حقيقية؛ استخدم مصادقة من الخادم إذا نشرت اللعبة للعموم.</p>
+  </section>
+
+  <script>
+    // =========================================================
+    // 1. الحالة العامة وبيانات 18 حزمة وسكن مصنفة
+    // =========================================================
+    let myPlayerId = 'FF-804921';
+    let diamonds = 520;
+    let gold = 135582;
+    let totalKills = 0;
+    let currentScreen = 'lobby';
+    let currentVaultTab = 'fashion';
+    let currentCategory = 'all';
+    let selectedBundleId = 'doodle';
+    let currentAnim = 'idle';
+    let autoRotate = false;
+
+    let FRIENDS_LIST = [
+      { id: 'FF-392014', name: 'كابتن رامي', bundleId: 'cobra', inSquad: true, online: true },
+      { id: 'FF-741829', name: 'أسطورة النار', bundleId: 'samurai', inSquad: true, online: true },
+      { id: 'FF-510982', name: 'سنايبر الظل', bundleId: 'kakashi', inSquad: false, online: true }
+    ];
+    let friendMeshes = [];
+
+    // بيانات طور القتال النشط
+    let selectedModeKey = 'br';
+    let selectedModeName = 'باتل رويال (Battle Royale)';
+    let isCombatActive = false;
+    let isSpinning = false;
+    let combatHp = 200;
+    let combatMaxHp = 200;
+    let combatArmor = 100;
+    let combatAmmo = 30;
+    let combatKills = 0;
+    let combatWave = 1;
+    let combatEarnedGold = 0;
+    let playerVy = 0;
+    let isGrounded = true;
+    let worldBoundsLimit = 18;
+    let arenaWorldObjects = [];
+    const moveKeys = { forward: false, backward: false, left: false, right: false };
+    const MISSIONS = [
+      { id: 'm1', title: 'استعرض رقصة في اللوبي', reward: 150, done: false, claimed: false },
+      { id: 'm2', title: 'جرّب 4 سكنات في الخزنة', reward: 200, done: false, claimed: false },
+      { id: 'm3', title: 'حقق 3 قتلات في ساحة القتال', reward: 250, done: false, claimed: false }
+    ];
+    const triedSkinsSet = new Set(['doodle']);
+
+    // 18 حزمة وسكن متنوعة في 5 فئات
+    const BUNDLES = [
+      // --- الحزم الأسطورية (legendary_bundles) ---
+      {
+        id: 'doodle',
+        name: 'حزمة مشكلة دودل',
+        category: 'legendary_bundles',
+        rarity: 'mythic', rarityLabel: 'خرافي', effectLabel: '🔥 لهب + شبح',
+        unlocked: true, price: 0,
+        desc: 'بدلة الظل النيون مع لهب اليدين وروح الشبح الخلفية',
+        icons: { head: '👾', top: '🧥', bottom: '👖', shoes: '👟' },
+        colors: {
+          skin: 0x151520, hair: 0x111118, hairAccent: 0xff1e56, eyes: 0xffffff,
+          torso: 0x13111c, torsoTrim: 0xd946ef, arms: 0x13111c, legs: 0x12101a,
+          legTrim: 0xe11d48, shoes: 0xe2e8f0, handFlame: 0xff1e42,
+          auraPrimary: 0xd946ef, auraSecondary: 0x06b6d4,
+          backAccessory: 'spirit', accColor: 0x1e1b4b, accGlow: 0x38bdf8
+        }
+      },
+      {
+        id: 'cobra',
+        name: 'حزمة الكوبرا الأسطورية',
+        category: 'legendary_bundles',
+        rarity: 'mythic', rarityLabel: 'خرافي', effectLabel: '🐍 هالة الكوبرا',
+        unlocked: false, price: 400,
+        desc: 'درع الكوبرا الناري مع هالة طاقة دائرية متوهجة',
+        icons: { head: '🐍', top: '🦺', bottom: '👖', shoes: '🥾' },
+        colors: {
+          skin: 0xe0ac69, hair: 0xef4444, hairAccent: 0xfacc15, eyes: 0xfef08a,
+          torso: 0x991b1b, torsoTrim: 0xfbbf24, arms: 0x18181b, legs: 0x18181b,
+          legTrim: 0xef4444, shoes: 0xdc2626, handFlame: 0xff4500,
+          auraPrimary: 0xef4444, auraSecondary: 0xf59e0b,
+          backAccessory: 'cobra', accColor: 0xdc2626, accGlow: 0xfde047
+        }
+      },
+      {
+        id: 'phoenix',
+        name: 'حزمة العنقاء الذهبية',
+        category: 'legendary_bundles',
+        rarity: 'mythic', rarityLabel: 'خرافي', effectLabel: '🦅 أجنحة العنقاء',
+        unlocked: true, price: 0,
+        desc: 'أجنحة نارية ذهبية متوهجة مع طاقة اللهب الخالد',
+        icons: { head: '🦅', top: '🥼', bottom: '👖', shoes: '👢' },
+        colors: {
+          skin: 0xf1c27d, hair: 0xf59e0b, hairAccent: 0xef4444, eyes: 0xfef08a,
+          torso: 0x7c2d12, torsoTrim: 0xfbbf24, arms: 0x9a3412, legs: 0x27272a,
+          legTrim: 0xf59e0b, shoes: 0xfbbf24, handFlame: 0xff6b00,
+          auraPrimary: 0xf97316, auraSecondary: 0xfacc15,
+          backAccessory: 'wings', accColor: 0xf97316, accGlow: 0xfde047
+        }
+      },
+      {
+        id: 'dragon_king',
+        name: 'ملك التنانين القرمزي',
+        category: 'legendary_bundles',
+        rarity: 'legendary', rarityLabel: 'أسطوري', effectLabel: '🐉 درع التنين',
+        unlocked: true, price: 0,
+        desc: 'درع ملكي قرمزي مع هالة التنين وهجمات مشتعلة',
+        icons: { head: '🐲', top: '🛡️', bottom: '🦿', shoes: '🥾' },
+        colors: {
+          skin: 0xd99b66, hair: 0x7f1d1d, hairAccent: 0xfbbf24, eyes: 0xf97316,
+          torso: 0x881337, torsoTrim: 0xfbbf24, arms: 0x4c0519, legs: 0x18181b,
+          legTrim: 0xf43f5e, shoes: 0xfbbf24, handFlame: 0xf43f5e,
+          auraPrimary: 0xe11d48, auraSecondary: 0xfbbf24,
+          backAccessory: 'shield', accColor: 0x9f1239, accGlow: 0xfbbf24
+        }
+      },
+
+      // --- النينجا والأنمي (ninja_anime) ---
+      {
+        id: 'jiraiya',
+        name: 'حزمة النينجا الناسك',
+        category: 'ninja_anime',
+        rarity: 'mythic', rarityLabel: 'خرافي', effectLabel: '📜 لفافة الناسك',
+        unlocked: true, price: 0,
+        desc: 'معطف الناسك الأحمر وشعر أبيض طويل مع لفافة النينجا',
+        icons: { head: '🧖‍♂️', top: '👘', bottom: '🩳', shoes: '🩴' },
+        colors: {
+          skin: 0xf1c27d, hair: 0xf8fafc, hairAccent: 0xef4444, eyes: 0xfef08a,
+          torso: 0xb91c1c, torsoTrim: 0xfbbf24, arms: 0x991b1b, legs: 0x3f3f46,
+          legTrim: 0xdc2626, shoes: 0x78350f, handFlame: 0xf97316,
+          auraPrimary: 0xef4444, auraSecondary: 0x38bdf8,
+          backAccessory: 'scroll', accColor: 0x7c2d12, accGlow: 0xfbbf24
+        }
+      },
+      {
+        id: 'kakashi',
+        name: 'حزمة النينجا المقنع',
+        category: 'ninja_anime',
+        rarity: 'legendary', rarityLabel: 'أسطوري', effectLabel: '⚡ برق التشيدوري',
+        unlocked: true, price: 0,
+        desc: 'سترة النينجا التكتيكية مع برق الطاقة الزرقاء',
+        icons: { head: '🥷', top: '🦺', bottom: '👖', shoes: '🥾' },
+        colors: {
+          skin: 0xe0ac69, hair: 0xe2e8f0, hairAccent: 0x38bdf8, eyes: 0xef4444,
+          torso: 0x1e3a5f, torsoTrim: 0x10b981, arms: 0x0f172a, legs: 0x0f172a,
+          legTrim: 0x38bdf8, shoes: 0x1e293b, handFlame: 0x00f0ff,
+          auraPrimary: 0x0284c7, auraSecondary: 0x38bdf8,
+          backAccessory: 'none', accColor: 0x0c4a6e, accGlow: 0x00f0ff
+        }
+      },
+      {
+        id: 'shadow_shinobi',
+        name: 'شينوبي الظل البنفسجي',
+        category: 'ninja_anime',
+        rarity: 'legendary', rarityLabel: 'أسطوري', effectLabel: '🗡️ نصل الظل',
+        unlocked: false, price: 280,
+        desc: 'زي شينوبي متخفي مع طاقة بنفسجية وسيف خلفي',
+        icons: { head: '🥷', top: '🧥', bottom: '👖', shoes: '👟' },
+        colors: {
+          skin: 0x27272a, hair: 0x581c87, hairAccent: 0xc084fc, eyes: 0xe879f9,
+          torso: 0x2e1065, torsoTrim: 0xc084fc, arms: 0x18181b, legs: 0x09090b,
+          legTrim: 0xa855f7, shoes: 0x581c87, handFlame: 0xc084fc,
+          auraPrimary: 0x9333ea, auraSecondary: 0xe879f9,
+          backAccessory: 'katana', accColor: 0x581c87, accGlow: 0xe879f9
+        }
+      },
+      {
+        id: 'hokage_gold',
+        name: 'حكيم العاصفة الذهبي',
+        category: 'ninja_anime',
+        rarity: 'epic', rarityLabel: 'ملحمي', effectLabel: '🌀 عاصفة الرياح',
+        unlocked: true, price: 0,
+        desc: 'عباءة القائد الذهبية مع هالة رياح سريعة',
+        icons: { head: '⚡', top: '👘', bottom: '👖', shoes: '👟' },
+        colors: {
+          skin: 0xf1c27d, hair: 0xfde047, hairAccent: 0xf97316, eyes: 0x38bdf8,
+          torso: 0xf8fafc, torsoTrim: 0xef4444, arms: 0xf1f5f9, legs: 0x1e293b,
+          legTrim: 0xfacc15, shoes: 0x1e293b, handFlame: 0x38bdf8,
+          auraPrimary: 0xfacc15, auraSecondary: 0x38bdf8,
+          backAccessory: 'scroll', accColor: 0x991b1b, accGlow: 0xfde047
+        }
+      },
+
+      // --- الساموراي والفرسان (samurai_knights) ---
+      {
+        id: 'samurai',
+        name: 'الساموراي الإمبراطوري',
+        category: 'samurai_knights',
+        rarity: 'mythic', rarityLabel: 'خرافي', effectLabel: '⚔️ سيف كاتانا',
+        unlocked: false, price: 350,
+        desc: 'درع الساموراي الذهبي مع سيف كاتانا متوهج على الظهر',
+        icons: { head: '👹', top: '🛡️', bottom: '🦿', shoes: '👢' },
+        colors: {
+          skin: 0xd99b66, hair: 0x18181b, hairAccent: 0xf59e0b, eyes: 0xfbbf24,
+          torso: 0xd97706, torsoTrim: 0xfef08a, arms: 0x1c1917, legs: 0x1c1917,
+          legTrim: 0xf59e0b, shoes: 0xfbbf24, handFlame: 0xfbbf24,
+          auraPrimary: 0xf59e0b, auraSecondary: 0xfef08a,
+          backAccessory: 'katana', accColor: 0xfde047, accGlow: 0xffedd5
+        }
+      },
+      {
+        id: 'frost_knight',
+        name: 'فارس الجليد الأزرق',
+        category: 'samurai_knights',
+        rarity: 'legendary', rarityLabel: 'أسطوري', effectLabel: '❄️ درع الصقيع',
+        unlocked: true, price: 0,
+        desc: 'درع جليدي مصقول مع هالة صقيع زرقاء متلألئة',
+        icons: { head: '🛡️', top: '🦺', bottom: '🦿', shoes: '🥾' },
+        colors: {
+          skin: 0xcbd5e1, hair: 0x38bdf8, hairAccent: 0xe0f2fe, eyes: 0x00ffff,
+          torso: 0x0369a1, torsoTrim: 0x7dd3fc, arms: 0x0c4a6e, legs: 0x0f172a,
+          legTrim: 0x38bdf8, shoes: 0x38bdf8, handFlame: 0x00ffff,
+          auraPrimary: 0x0ea5e9, auraSecondary: 0x67e8f9,
+          backAccessory: 'shield', accColor: 0x0284c7, accGlow: 0x7dd3fc
+        }
+      },
+      {
+        id: 'obsidian_ronin',
+        name: 'رونين السبج المظلم',
+        category: 'samurai_knights',
+        rarity: 'epic', rarityLabel: 'ملحمي', effectLabel: '🗡️ نصل قرمزي',
+        unlocked: true, price: 0,
+        desc: 'محارب متجول بدرع أسود قاتم ولمسات قرمزية',
+        icons: { head: '⚔️', top: '🧥', bottom: '👖', shoes: '🥾' },
+        colors: {
+          skin: 0x27272a, hair: 0x18181b, hairAccent: 0xe11d48, eyes: 0xf43f5e,
+          torso: 0x18181b, torsoTrim: 0xe11d48, arms: 0x09090b, legs: 0x18181b,
+          legTrim: 0xe11d48, shoes: 0x27272a, handFlame: 0xe11d48,
+          auraPrimary: 0xe11d48, auraSecondary: 0x52525b,
+          backAccessory: 'katana', accColor: 0x27272a, accGlow: 0xf43f5e
+        }
+      },
+
+      // --- الفضاء والسايبربانك (space_cyber) ---
+      {
+        id: 'cyberpunk',
+        name: 'حزمة سايبربانك نيون',
+        category: 'space_cyber',
+        rarity: 'epic', rarityLabel: 'ملحمي', effectLabel: '🕶️ نيون سيان',
+        unlocked: true, price: 0,
+        desc: 'سترة مستقبلية بألوان السيان والأرجواني ونظارات نيون',
+        icons: { head: '🕶️', top: '🧥', bottom: '👖', shoes: '👟' },
+        colors: {
+          skin: 0xe0ac69, hair: 0x06b6d4, hairAccent: 0xe879f9, eyes: 0x00ffff,
+          torso: 0x1e1b4b, torsoTrim: 0x22d3ee, arms: 0x311042, legs: 0x0f172a,
+          legTrim: 0xe879f9, shoes: 0x22d3ee, handFlame: 0xe879f9,
+          auraPrimary: 0x06b6d4, auraSecondary: 0xe879f9,
+          backAccessory: 'none', accColor: 0x22d3ee, accGlow: 0xe879f9
+        }
+      },
+      {
+        id: 'star_commander',
+        name: 'قائد المجرة الكوني',
+        category: 'space_cyber',
+        rarity: 'mythic', rarityLabel: 'خرافي', effectLabel: '🚀 مدار المجرة',
+        unlocked: false, price: 380,
+        desc: 'بدلة فضاء متطورة مع حلقة طاقة كونية تدور حوله',
+        icons: { head: '🚀', top: '🦺', bottom: '👖', shoes: '🥾' },
+        colors: {
+          skin: 0xe2e8f0, hair: 0x6366f1, hairAccent: 0x22d3ee, eyes: 0x38bdf8,
+          torso: 0x1e1b4b, torsoTrim: 0x38bdf8, arms: 0x312e81, legs: 0x09090b,
+          legTrim: 0x22d3ee, shoes: 0x38bdf8, handFlame: 0x38bdf8,
+          auraPrimary: 0x6366f1, auraSecondary: 0x22d3ee,
+          backAccessory: 'cobra', accColor: 0x312e81, accGlow: 0x22d3ee
+        }
+      },
+      {
+        id: 'neon_vanguard',
+        name: 'طليعة النيون الخضراء',
+        category: 'space_cyber',
+        rarity: 'legendary', rarityLabel: 'أسطوري', effectLabel: '🔋 طاقة ليزر',
+        unlocked: true, price: 0,
+        desc: 'درع إلكتروني أخضر زمردي مع شحنات طاقة ليزر',
+        icons: { head: '🤖', top: '🦺', bottom: '👖', shoes: '👟' },
+        colors: {
+          skin: 0x1e293b, hair: 0x10b981, hairAccent: 0xa3e635, eyes: 0x4ade80,
+          torso: 0x064e3b, torsoTrim: 0x34d399, arms: 0x022c22, legs: 0x0f172a,
+          legTrim: 0x10b981, shoes: 0x34d399, handFlame: 0x4ade80,
+          auraPrimary: 0x10b981, auraSecondary: 0xa3e635,
+          backAccessory: 'shield', accColor: 0x065f46, accGlow: 0x4ade80
+        }
+      },
+
+      // --- الحزم الخاصة (special) ---
+      {
+        id: 'angel',
+        name: 'حزمة الملاك السماوي',
+        category: 'special',
+        rarity: 'legendary', rarityLabel: 'أسطوري', effectLabel: '👼 أجنحة النور',
+        unlocked: false, price: 300,
+        desc: 'رداء النور الأبيض والذهبي مع أجنحة طاقة سماوية مضيئة',
+        icons: { head: '👼', top: '🥼', bottom: '👖', shoes: '👟' },
+        colors: {
+          skin: 0xf5d0a9, hair: 0xfef08a, hairAccent: 0xffffff, eyes: 0x38bdf8,
+          torso: 0xf8fafc, torsoTrim: 0xfbbf24, arms: 0xf1f5f9, legs: 0xe2e8f0,
+          legTrim: 0xf59e0b, shoes: 0xffffff, handFlame: 0x7dd3fc,
+          auraPrimary: 0x38bdf8, auraSecondary: 0xfde047,
+          backAccessory: 'wings', accColor: 0xffffff, accGlow: 0x38bdf8
+        }
+      },
+      {
+        id: 'crimson',
+        name: 'الشيطان القرمزي',
+        category: 'special',
+        rarity: 'epic', rarityLabel: 'ملحمي', effectLabel: '👹 روح الليل',
+        unlocked: true, price: 0,
+        desc: 'معطف صياد الليل القرمزي مع طاقة الأبعاد المظلمة',
+        icons: { head: '🎩', top: '🧥', bottom: '👖', shoes: '🥾' },
+        colors: {
+          skin: 0x27272a, hair: 0x991b1b, hairAccent: 0x14b8a6, eyes: 0x2dd4bf,
+          torso: 0x450a0a, torsoTrim: 0x14b8a6, arms: 0x18181b, legs: 0x18181b,
+          legTrim: 0xdc2626, shoes: 0x09090b, handFlame: 0x14b8a6,
+          auraPrimary: 0xdc2626, auraSecondary: 0x14b8a6,
+          backAccessory: 'spirit', accColor: 0x450a0a, accGlow: 0x2dd4bf
+        }
+      },
+      {
+        id: 'booyah_champ',
+        name: 'بطل البويا الملكي',
+        category: 'special',
+        rarity: 'legendary', rarityLabel: 'أسطوري', effectLabel: '👑 تاج النصر',
+        unlocked: false, price: 250,
+        desc: 'حزمة الفائزين باللون الذهبي والبنفسجي مع أجنحة ملكية',
+        icons: { head: '👑', top: '🧥', bottom: '👖', shoes: '👟' },
+        colors: {
+          skin: 0xf1c27d, hair: 0xfbbf24, hairAccent: 0xc084fc, eyes: 0xfef08a,
+          torso: 0x4c1d95, torsoTrim: 0xfbbf24, arms: 0x5b21b6, legs: 0x1e1b4b,
+          legTrim: 0xfbbf24, shoes: 0xfbbf24, handFlame: 0xfbbf24,
+          auraPrimary: 0xa855f7, auraSecondary: 0xfbbf24,
+          backAccessory: 'wings', accColor: 0xfbbf24, accGlow: 0xfef08a
+        }
+      },
+      {
+        id: 'venom_strike',
+        name: 'ضربة السم الزمردية',
+        category: 'special',
+        rarity: 'epic', rarityLabel: 'ملحمي', effectLabel: '☠️ لهب سام',
+        unlocked: true, price: 0,
+        desc: 'بدلة قتالية خضراء داكنة مع طاقة سامة متوهجة',
+        icons: { head: '☠️', top: '🦺', bottom: '👖', shoes: '🥾' },
+        colors: {
+          skin: 0x1e293b, hair: 0x15803d, hairAccent: 0x84cc16, eyes: 0xa3e635,
+          torso: 0x14532d, torsoTrim: 0x84cc16, arms: 0x052e16, legs: 0x09090b,
+          legTrim: 0x65a30d, shoes: 0x15803d, handFlame: 0x84cc16,
+          auraPrimary: 0x65a30d, auraSecondary: 0x22c55e,
+          backAccessory: 'none', accColor: 0x14532d, accGlow: 0x84cc16
+        }
+      }
+    ];
+
+    const EMOTES = [
+      { id: 'idle', name: 'وقوف استعدادي', rarity: 'epic', icon: '🧍' },
+      { id: 'dj', name: 'رقصة الدي جي', rarity: 'mythic', icon: '🎧' },
+      { id: 'flex', name: 'استعراض القوة', rarity: 'legendary', icon: '🔥' },
+      { id: 'jump', name: 'قفزة البويا', rarity: 'legendary', icon: '⚡' },
+      { id: 'samurai', name: 'دوران الساموراي', rarity: 'mythic', icon: '⚔️' },
+      { id: 'aura', name: 'استدعاء الهالة', rarity: 'mythic', icon: '🌌' },
+      { id: 'wave', name: 'تحية القائد', rarity: 'epic', icon: '👋' },
+      { id: 'victory', name: 'رقصة النصر', rarity: 'legendary', icon: '🏆' }
+    ];
+
+    // 10 أسلحة وسكنات متنوعة مستوحاة من الصور (MP40, M1014, AK47, AWM, SCAR, M4A1, UMP, Desert Eagle, Katana, Pan)
+    const WEAPONS = [
+      {
+        id: 'mp40_cobra', name: 'MP40 - الكوبرا النارية', type: 'SMG', rarity: 'خرافي',
+        dmg: 88, rate: 94, unlocked: true, price: 0,
+        bodyColor: 0xdc2626, accentColor: 0xfacc15, barrelLength: 0.52,
+        desc: 'رشاش سريع جداً بلهب الكوبرا الأحمر والذهبي'
+      },
+      {
+        id: 'mp40_dino', name: 'MP40 - دينو الزمردي', type: 'SMG', rarity: 'أسطوري',
+        dmg: 85, rate: 92, unlocked: true, price: 0,
+        bodyColor: 0x10b981, accentColor: 0xa855f7, barrelLength: 0.52,
+        desc: 'سكن ديناصور نيون بأشواك أرجوانية وبدن أخضر'
+      },
+      {
+        id: 'mp40_tiger', name: 'MP40 - النمر البرتقالي', type: 'SMG', rarity: 'ملحمي',
+        dmg: 82, rate: 90, unlocked: true, price: 0,
+        bodyColor: 0xea580c, accentColor: 0x38bdf8, barrelLength: 0.52,
+        desc: 'تصميم النمر المخطط مع لمسات زرقاء سماوية'
+      },
+      {
+        id: 'mp40_arctic', name: 'MP40 - الصقيع الأبيض', type: 'SMG', rarity: 'أسطوري',
+        dmg: 84, rate: 91, unlocked: false, price: 220,
+        bodyColor: 0xf1f5f9, accentColor: 0x0ea5e9, barrelLength: 0.52,
+        desc: 'سكن أبيض جليدي أنيق مع دقة عالية'
+      },
+      {
+        id: 'm1014_dragon', name: 'M1014 - شوتغن التنين', type: 'SHOTGUN', rarity: 'خرافي',
+        dmg: 97, rate: 72, unlocked: true, price: 0,
+        bodyColor: 0x7f1d1d, accentColor: 0xf59e0b, barrelLength: 0.72,
+        desc: 'شوتغن قتالي بضرر هائل في المواجهات القريبة'
+      },
+      {
+        id: 'ak47_flame', name: 'AK47 - لهيب التنين', type: 'AR', rarity: 'خرافي',
+        dmg: 92, rate: 78, unlocked: true, price: 0,
+        bodyColor: 0xb91c1c, accentColor: 0xfbbf24, barrelLength: 0.78,
+        desc: 'بندقية هجومية قوية بدقة واختراق عالي'
+      },
+      {
+        id: 'awm_galaxy', name: 'AWM - قناص المجرة', type: 'SNIPER', rarity: 'أسطوري',
+        dmg: 100, rate: 55, unlocked: false, price: 300,
+        bodyColor: 0x312e81, accentColor: 0x38bdf8, barrelLength: 0.95,
+        desc: 'قناص بعيد المدى بطلقات خارقة مضيئة'
+      },
+      {
+        id: 'scar_titan', name: 'SCAR - تيتان الذهب', type: 'AR', rarity: 'أسطوري',
+        dmg: 86, rate: 84, unlocked: true, price: 0,
+        bodyColor: 0xd97706, accentColor: 0xfef08a, barrelLength: 0.74,
+        desc: 'بندقية سكار ذهبية متوازنة في الثبات والسرعة'
+      },
+      {
+        id: 'deagle_gold', name: 'Desert Eagle - نسر الصحراء', type: 'PISTOL', rarity: 'ملحمي',
+        dmg: 89, rate: 68, unlocked: true, price: 0,
+        bodyColor: 0x94a3b8, accentColor: 0xfbbf24, barrelLength: 0.36,
+        desc: 'مسدس ثقيل بضربات رأس مدمرة'
+      },
+      {
+        id: 'katana_blossom', name: 'كاتانا اللهب الملكي', type: 'MELEE', rarity: 'خرافي',
+        dmg: 95, rate: 88, unlocked: false, price: 260,
+        bodyColor: 0x991b1b, accentColor: 0xfde047, barrelLength: 0.85,
+        desc: 'سيف كاتانا يلمع على يد اللاعب في اللوبي والقتال'
+      }
+    ];
+
+    let selectedWeaponId = 'mp40_cobra';
+    let equippedWeaponId = 'mp40_cobra';
+    let showWeaponInLobby = true;
+
+    // جوائز العجلة السداسية الخاصة (المستوحاة من الصورة الأولى)
+    const ROYALE_HEX_PRIZES = [
+      { id: 'madara_bundle', title: 'حزمة مادارا الأسطورية', sub: 'حد أقصى: 1', icon: '🧙‍♂️', tier: 'gold', type: 'bundle', bundleId: 'jiraiya' },
+      { id: 'fire_emote', title: 'نمط النار: جوتسو', sub: 'حد أقصى: 1', icon: '🔥', tier: 'gold', type: 'emote', emoteId: 'flex' },
+      { id: 'token_50', title: 'رمز النار', sub: 'x50', icon: '🍥', tier: 'silver', type: 'diamonds', amount: 150 },
+      { id: 'token_20', title: 'رمز النار', sub: 'x20', icon: '🍥', tier: 'silver', type: 'gold', amount: 4000 },
+      { id: 'token_5a', title: 'رمز النار', sub: 'x5', icon: '🍥', tier: 'silver', type: 'diamonds', amount: 80 },
+      { id: 'token_5b', title: 'رمز النار', sub: 'x5', icon: '🍥', tier: 'silver', type: 'gold', amount: 2000 },
+      { id: 'token_3a', title: 'رمز النار', sub: 'x3', icon: '🍥', tier: 'silver', type: 'diamonds', amount: 60 },
+      { id: 'token_3b', title: 'رمز النار', sub: 'x3', icon: '🍥', tier: 'silver', type: 'gold', amount: 1500 },
+      { id: 'cobra_mp40', title: 'MP40 الكوبرا', sub: 'سلاح نادر', icon: '🔫', tier: 'purple', type: 'weapon', weaponId: 'mp40_cobra' }
+    ];
+
+    // =========================================================
+    // 2. المؤثرات الصوتية (Tone.js)
+    // =========================================================
+    function playSound(type = 'click') {
+      try {
+        if (typeof Tone === 'undefined') return;
+        if (Tone.context.state !== 'running') Tone.start();
+
+        if (type === 'shoot') {
+          const noise = new Tone.NoiseSynth({
+            noise: { type: 'white' },
+            envelope: { attack: 0.002, decay: 0.07, sustain: 0 }
+          }).toDestination();
+          noise.volume.value = -10;
+          noise.triggerAttackRelease('32n');
+        } else if (type === 'hit') {
+          const synth = new Tone.Synth({
+            oscillator: { type: 'square' },
+            envelope: { attack: 0.002, decay: 0.06, sustain: 0, release: 0.04 }
+          }).toDestination();
+          synth.volume.value = -14;
+          synth.triggerAttackRelease(880, '32n');
+        } else {
+          const synth = new Tone.Synth({
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.005, decay: 0.08, sustain: 0, release: 0.05 }
+          }).toDestination();
+          synth.volume.value = -15;
+          synth.triggerAttackRelease(540, '32n');
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // 3. إعداد مشهد Three.js والشخصية والأعداء والطلقات
+    // =========================================================
+    let scene, camera, renderer;
+    let characterGroup, headGroup, torsoGroup, leftArmGroup, rightArmGroup, leftLegGroup, rightLegGroup;
+    let heldWeaponGroup, weaponBodyMesh, weaponAccentMesh, weaponBarrelMesh;
+    let leftFlameMesh, rightFlameMesh, auraRing1, auraRing2, particlesSystem, pedestalGroup, arenaGroup;
+    let accSpirit, accWings, accKatana, accScroll, accCobra, accShield;
+    let materials = {};
+    let clock = new THREE.Clock();
+
+    let enemies = [];
+    let bullets = [];
+    let effects = [];
+
+    let targetRotationY = 0.2;
+    let currentRotationY = 0.2;
+    let targetCameraZ = 5.4;
+    let targetOffsetX = 0;
+    let currentOffsetX = 0;
+    let isDragging = false;
+    let previousMouseX = 0;
+
+    function initThreeJS() {
+      const container = document.getElementById('canvas-container');
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x100722, 0.032);
+
+      const initialWidth = Math.max(1, container.clientWidth || window.innerWidth);
+      const initialHeight = Math.max(1, container.clientHeight || window.innerHeight);
+      camera = new THREE.PerspectiveCamera(45, initialWidth / initialHeight, 0.1, 120);
+      targetCameraZ = container.clientWidth < 640 ? 6.6 : 5.3;
+      camera.position.set(0, 1.8, targetCameraZ);
+      camera.lookAt(0, 1.35, 0);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(initialWidth, initialHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const ambientLight = new THREE.AmbientLight(0x9333ea, 0.85);
+      scene.add(ambientLight);
+
+      const frontLight = new THREE.DirectionalLight(0xffffff, 1.25);
+      frontLight.position.set(5, 10, 7);
+      scene.add(frontLight);
+
+      const rimLightPurple = new THREE.PointLight(0xd946ef, 2.5, 16);
+      rimLightPurple.position.set(-3, 3, -2);
+      scene.add(rimLightPurple);
+
+      const rimLightCyan = new THREE.PointLight(0x06b6d4, 2.3, 16);
+      rimLightCyan.position.set(3, 2, -2);
+      scene.add(rimLightCyan);
+
+      buildPedestal();
+      buildCombatArena();
+      buildCharacter();
+      buildFriendMeshes();
+      buildParticles();
+      applyBundleColors(BUNDLES[0]);
+      ensureCharacterVisible();
+      setupInteractionEvents(container);
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function ensureCharacterVisible() {
+      if (!characterGroup || !scene) return false;
+
+      // لا نعيد ضبط الكاميرا أو دوران اللاعب هنا؛ هذه الدالة تعمل كل إطار.
+      if (characterGroup.parent !== scene) scene.add(characterGroup);
+      characterGroup.visible = true;
+      if (characterGroup.scale.lengthSq() === 0) characterGroup.scale.set(1, 1, 1);
+
+      // إظهار أجزاء الجسم الأساسية فقط مع احترام إخفاء الإكسسوارات عمداً.
+      [headGroup, torsoGroup, leftArmGroup, rightArmGroup, leftLegGroup, rightLegGroup]
+        .forEach(part => { if (part) part.visible = true; });
+      if (heldWeaponGroup) heldWeaponGroup.visible = !!showWeaponInLobby;
+      return true;
+    }
+
+    function buildFriendMeshes() {
+      if (!scene) return;
+      friendMeshes.forEach(fm => {
+        if (fm && fm.group) scene.remove(fm.group);
+      });
+      friendMeshes = [];
+
+      const activeFriends = FRIENDS_LIST.filter(f => f.inSquad).slice(0, 2);
+      activeFriends.forEach((friend, index) => {
+        const b = BUNDLES.find(item => item.id === friend.bundleId) || BUNDLES[1];
+        const fGroup = new THREE.Group();
+
+        const bodyMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.55, 1.15, 0.34),
+          new THREE.MeshStandardMaterial({ color: b.colors.torso, roughness: 0.45 })
+        );
+        bodyMesh.position.y = 0.85;
+
+        const trimMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.58, 0.14, 0.37),
+          new THREE.MeshBasicMaterial({ color: b.colors.torsoTrim })
+        );
+        trimMesh.position.y = 1.15;
+
+        const headMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, 0.42, 0.42),
+          new THREE.MeshStandardMaterial({ color: b.colors.skin, roughness: 0.4 })
+        );
+        headMesh.position.y = 1.68;
+
+        const sideSign = index === 0 ? -1 : 1;
+        fGroup.add(bodyMesh, trimMesh, headMesh);
+        fGroup.position.set(sideSign * 1.95, 0, -0.45);
+        fGroup.visible = !isCombatActive;
+        scene.add(fGroup);
+
+        friendMeshes.push({
+          id: friend.id,
+          group: fGroup,
+          baseX: sideSign * 1.95,
+          baseZ: -0.45,
+          sideSign
+        });
+      });
+    }
+
+    function updateFriendMeshes(t) {
+      const activeFriends = FRIENDS_LIST.filter(f => f.inSquad).slice(0, 2);
+      if (friendMeshes.length !== activeFriends.length) {
+        buildFriendMeshes();
+      }
+
+      friendMeshes.forEach((fm, idx) => {
+        if (!fm || !fm.group) return;
+        fm.group.visible = !isCombatActive;
+        if (isCombatActive) {
+          // يتبع الصديق اللاعب في ساحة القتال مع معرّفه الخاص
+          const targetX = characterGroup.position.x + fm.sideSign * 2.2;
+          const targetZ = characterGroup.position.z + 1.4;
+          fm.group.position.x += (targetX - fm.group.position.x) * 0.06;
+          fm.group.position.z += (targetZ - fm.group.position.z) * 0.06;
+          fm.group.position.y = Math.abs(Math.sin(t * 9 + idx)) * 0.14;
+          fm.group.rotation.y = characterGroup.rotation.y;
+        } else {
+          const offsetX = currentScreen === 'vault' || currentScreen === 'weapons' ? targetOffsetX : 0;
+          fm.group.position.x = offsetX + fm.sideSign * 1.95;
+          fm.group.position.z = fm.baseZ;
+          fm.group.position.y = Math.sin(t * 2.4 + idx) * 0.04;
+          fm.group.rotation.y = Math.sin(t * 1.2 + idx) * 0.18;
+        }
+      });
+    }
+
+    function buildPedestal() {
+      pedestalGroup = new THREE.Group();
+      scene.add(pedestalGroup);
+
+      const baseMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.55, 1.8, 0.14, 36),
+        new THREE.MeshStandardMaterial({ color: 0x1b1330, metalness: 0.75, roughness: 0.25 })
+      );
+      baseMesh.position.y = -0.07;
+      pedestalGroup.add(baseMesh);
+
+      auraRing1 = new THREE.Mesh(
+        new THREE.RingGeometry(1.25, 1.34, 48),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+      );
+      auraRing1.rotation.x = -Math.PI / 2;
+      auraRing1.position.y = 0.01;
+      pedestalGroup.add(auraRing1);
+
+      auraRing2 = new THREE.Mesh(
+        new THREE.RingGeometry(1.52, 1.6, 48),
+        new THREE.MeshBasicMaterial({ color: 0xd946ef, side: THREE.DoubleSide })
+      );
+      auraRing2.rotation.x = -Math.PI / 2;
+      auraRing2.position.y = 0.01;
+      pedestalGroup.add(auraRing2);
+
+      const portal = new THREE.Mesh(
+        new THREE.TorusGeometry(2.35, 0.035, 16, 64),
+        new THREE.MeshBasicMaterial({ color: 0x9333ea, transparent: true, opacity: 0.45 })
+      );
+      portal.position.set(0, 1.85, -1.3);
+      pedestalGroup.add(portal);
+    }
+
+    function buildCombatArena() {
+      arenaGroup = new THREE.Group();
+      arenaGroup.visible = false;
+      scene.add(arenaGroup);
+      rebuildArenaEnvironment('br');
+    }
+
+    function clearArenaWorldObjects() {
+      arenaWorldObjects.forEach(obj => {
+        if (obj) arenaGroup.remove(obj);
+      });
+      arenaWorldObjects = [];
+    }
+
+    function rebuildArenaEnvironment(modeKey) {
+      if (!arenaGroup) return;
+      clearArenaWorldObjects();
+
+      const isOpenWorld = modeKey === 'open_world';
+      worldBoundsLimit = isOpenWorld ? 56 : 18;
+
+      const radius = isOpenWorld ? 64 : 28;
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(radius, 56),
+        new THREE.MeshStandardMaterial({
+          color: isOpenWorld ? 0x102422 : 0x141124,
+          roughness: 0.78,
+          metalness: 0.2
+        })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      arenaGroup.add(ground);
+      arenaWorldObjects.push(ground);
+
+      const gridSize = isOpenWorld ? 120 : 52;
+      const divisions = isOpenWorld ? 48 : 26;
+      const grid = new THREE.GridHelper(gridSize, divisions, isOpenWorld ? 0x10b981 : 0xf59e0b, 0x3b1d6e);
+      grid.position.y = 0.02;
+      arenaGroup.add(grid);
+      arenaWorldObjects.push(grid);
+
+      const coverMat = new THREE.MeshStandardMaterial({ color: 0x272042, metalness: 0.4, roughness: 0.5 });
+      const towerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 });
+      const beaconMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+
+      const coords = isOpenWorld
+        ? [
+            [-14, 0.9, -12], [14, 0.9, -12], [-22, 0.9, 8], [22, 0.9, 8],
+            [0, 0.9, -24], [-28, 0.9, -22], [28, 0.9, -22], [0, 0.9, 18],
+            [-10, 0.9, 12], [12, 0.9, 14]
+          ]
+        : [
+            [-6, 0.75, -5], [6, 0.75, -5], [-8, 0.75, 4], [8, 0.75, 4],
+            [0, 0.75, -11], [-12, 0.75, -9], [12, 0.75, -9]
+          ];
+
+      coords.forEach(([x, y, z]) => {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(2.6, y * 2, 1.4), coverMat);
+        box.position.set(x, y, z);
+        arenaGroup.add(box);
+        arenaWorldObjects.push(box);
+      });
+
+      if (isOpenWorld) {
+        const landmarks = [
+          [-26, 4.5, -26, 3.2, 9, 3.2],
+          [26, 5.5, -26, 3.5, 11, 3.5],
+          [-28, 3.5, 24, 3.0, 7, 3.0],
+          [28, 6.0, 24, 3.8, 12, 3.8],
+          [0, 3.0, -36, 4.5, 6, 4.5]
+        ];
+        landmarks.forEach(([x, y, z, w, h, d]) => {
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), towerMat);
+          tower.position.set(x, y, z);
+          const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), beaconMat);
+          beacon.position.set(x, y + h / 2 + 1.2, z);
+          arenaGroup.add(tower, beacon);
+          arenaWorldObjects.push(tower, beacon);
+        });
+      }
+    }
+
+    function renderWeaponsGrid() {
+      const grid = document.getElementById('weapons-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      WEAPONS.forEach(w => {
+        const isSelected = selectedWeaponId === w.id;
+        const isEquipped = equippedWeaponId === w.id;
+        const colorHex = '#' + w.bodyColor.toString(16).padStart(6, '0');
+        const accentHex = '#' + w.accentColor.toString(16).padStart(6, '0');
+
+        const card = document.createElement('div');
+        card.className = `ff-card ${isSelected ? 'ff-card-selected' : ''} rounded-lg p-2.5 flex flex-col justify-between cursor-pointer relative`;
+        card.onclick = () => selectWeaponForPreview(w.id);
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between text-[10px]">
+            <span class="px-1.5 py-0.5 rounded bg-black/60 text-amber-300 font-bold">${w.type}</span>
+            ${isEquipped ? '<span class="px-1.5 py-0.5 rounded bg-emerald-400 text-gray-950 font-black">محمول ✓</span>' :
+              (!w.unlocked ? `<span class="px-1.5 py-0.5 rounded bg-cyan-400 text-gray-950 font-black">${w.price}💎</span>` : '')}
+          </div>
+          <div class="my-2 h-10 rounded-md flex items-center justify-center relative border border-white/10" style="background: linear-gradient(90deg, ${colorHex}66, ${accentHex}44);">
+            <div class="w-16 h-2.5 rounded-sm shadow-md" style="background:${colorHex}; border-bottom:2px solid ${accentHex};"></div>
+            <span class="text-lg absolute right-2">🔫</span>
+          </div>
+          <div class="text-xs font-black text-white truncate">${w.name}</div>
+          <div class="text-[10px] text-gray-300">ضرر ${w.dmg} • سرعة ${w.rate}</div>
+        `;
+        grid.appendChild(card);
+      });
+
+      const activeW = WEAPONS.find(item => item.id === selectedWeaponId) || WEAPONS[0];
+      document.getElementById('weapon-detail-name').textContent = activeW.name;
+      document.getElementById('weapon-detail-type').textContent = activeW.type;
+      document.getElementById('weapon-detail-rarity').textContent = activeW.rarity;
+      document.getElementById('weapon-detail-desc').textContent = activeW.desc;
+      document.getElementById('weapon-stat-dmg').textContent = activeW.dmg;
+      document.getElementById('weapon-stat-rate').textContent = activeW.rate;
+      document.getElementById('weapon-bar-dmg').style.width = `${activeW.dmg}%`;
+      document.getElementById('weapon-bar-rate').style.width = `${activeW.rate}%`;
+
+      const equipBtn = document.getElementById('equip-weapon-btn');
+      equipBtn.textContent = activeW.unlocked ? 'حمل السلاح في اللوبي ✓' : `فتح وحمل السلاح (${activeW.price} 💎)`;
+    }
+
+    function selectWeaponForPreview(weaponId) {
+      playSound('click');
+      selectedWeaponId = weaponId;
+      const w = WEAPONS.find(item => item.id === weaponId);
+      if (w) {
+        showWeaponInLobby = true;
+        applyWeaponToCharacter(w);
+        setAnimation('flex');
+      }
+      renderWeaponsGrid();
+    }
+
+    function equipSelectedWeapon() {
+      const w = WEAPONS.find(item => item.id === selectedWeaponId);
+      if (!w) return;
+
+      if (!w.unlocked) {
+        if (diamonds >= w.price) {
+          updateBalances(-w.price, 0);
+          w.unlocked = true;
+        } else {
+          showToast('⚠️ جواهرك غير كافية لفتح السلاح!');
+          openModal('topup');
+          return;
+        }
+      }
+
+      playSound('click');
+      equippedWeaponId = w.id;
+      showWeaponInLobby = true;
+      applyWeaponToCharacter(w);
+      document.getElementById('lobby-equipped-weapon').textContent = w.name;
+      renderWeaponsGrid();
+      showToast(`🔫 تم تجهيز وحمل "${w.name}" في اللوبي!`);
+    }
+
+    function toggleLobbyWeaponCarry() {
+      playSound('click');
+      showWeaponInLobby = !showWeaponInLobby;
+      if (heldWeaponGroup) heldWeaponGroup.visible = showWeaponInLobby;
+      showToast(showWeaponInLobby ? 'تم إظهار السلاح على يد الشخصية' : 'تم إخفاء السلاح من اللوبي');
+    }
+
+    function renderRoyaleHexGrid(activeIndex = -1) {
+      const container = document.getElementById('hex-royale-grid');
+      if (!container) return;
+      container.innerHTML = '';
+
+      ROYALE_HEX_PRIZES.forEach((p, idx) => {
+        const bgClass = p.tier === 'gold'
+          ? 'bg-gradient-to-b from-amber-300 via-amber-500 to-orange-700 text-gray-950'
+          : p.tier === 'purple'
+          ? 'bg-gradient-to-b from-purple-500 via-fuchsia-700 to-indigo-950 text-white'
+          : 'bg-gradient-to-b from-slate-600 via-slate-800 to-slate-950 text-white';
+
+        const winClass = idx === activeIndex ? 'hex-active-win ring-4 ring-yellow-300' : '';
+        const tile = document.createElement('div');
+        tile.className = `hex-tile ${bgClass} ${winClass} h-24 flex flex-col items-center justify-center p-1 text-center select-none`;
+        tile.innerHTML = `
+          <div class="text-2xl leading-none">${p.icon}</div>
+          <div class="text-[10px] font-black mt-1 leading-tight line-clamp-1">${p.title}</div>
+          <div class="text-[9px] font-extrabold opacity-90">${p.sub}</div>
+        `;
+        container.appendChild(tile);
+      });
+    }
+
+    function spinRoyaleHexWheel(spinsCount, cost) {
+      if (isSpinning) return;
+      if (diamonds < cost) {
+        showToast('⚠️ رصيد الجواهر غير كافٍ!');
+        openModal('topup');
+        return;
+      }
+      playSound('click');
+      updateBalances(-cost, 0);
+      isSpinning = true;
+
+      let step = 0;
+      const totalSteps = 18 + Math.floor(Math.random() * ROYALE_HEX_PRIZES.length);
+      const interval = setInterval(() => {
+        const idx = step % ROYALE_HEX_PRIZES.length;
+        renderRoyaleHexGrid(idx);
+        step++;
+
+        if (step >= totalSteps) {
+          clearInterval(interval);
+          isSpinning = false;
+          const won = ROYALE_HEX_PRIZES[idx];
+          document.getElementById('royale-last-prize').textContent = `🎉 الجائزة الأخيرة: ${won.title} (${won.sub})`;
+
+          if (won.type === 'bundle') {
+            const b = BUNDLES.find(item => item.id === won.bundleId);
+            if (b) { b.unlocked = true; updateUnlockedCount(); selectBundle(b.id); }
+            showToast(`🔥 مبروك! ربحت "${won.title}"!`);
+          } else if (won.type === 'emote') {
+            setAnimation(won.emoteId);
+            showToast(`💃 تم فتح وتشغيل "${won.title}"!`);
+          } else if (won.type === 'weapon') {
+            const w = WEAPONS.find(item => item.id === won.weaponId);
+            if (w) { w.unlocked = true; selectedWeaponId = w.id; equipSelectedWeapon(); }
+          } else if (won.type === 'diamonds') {
+            const totalD = won.amount * spinsCount;
+            updateBalances(totalD, 0);
+            showToast(`💎 ربحت ${totalD} جوهرة من رموز النار!`);
+          } else {
+            const totalG = won.amount * spinsCount;
+            updateBalances(0, totalG);
+            showToast(`🪙 ربحت ${totalG.toLocaleString()} ذهب من رموز النار!`);
+          }
+        }
+      }, 95);
+    }
+
+    function enterCombatArena() {
+      playSound('click');
+      currentScreen = 'combat';
+      isCombatActive = true;
+
+      document.getElementById('top-hud-bar').classList.add('hidden');
+      document.getElementById('screen-lobby').classList.add('hidden');
+      document.getElementById('screen-vault').classList.add('hidden');
+      document.getElementById('screen-combat').classList.remove('hidden');
+      document.getElementById('combat-crosshair').classList.remove('hidden');
+      document.getElementById('canvas-container').classList.add('combat-mode');
+
+      pedestalGroup.visible = false;
+      arenaGroup.visible = true;
+
+      combatHp = 200;
+      combatMaxHp = 200;
+      combatArmor = 100;
+      combatAmmo = 30;
+      combatKills = 0;
+      combatWave = 1;
+      combatEarnedGold = 0;
+      playerVy = 0;
+      isGrounded = true;
+
+      characterGroup.position.set(0, 0, 5);
+      currentOffsetX = 0;
+      targetOffsetX = 0;
+      targetRotationY = 0;
+      targetCameraZ = 6.2;
+
+      document.getElementById('combat-mode-title').textContent = selectedModeName;
+      updateCombatHUD();
+      spawnWaveEnemies();
+      showToast(`🔥 انطلق القتال في: ${selectedModeName}`);
+    }
+
+    function exitCombatToLobby() {
+      playSound('click');
+      isCombatActive = false;
+      clearCombatEntities();
+
+      arenaGroup.visible = false;
+      pedestalGroup.visible = true;
+      characterGroup.position.set(0, 0, 0);
+      targetRotationY = 0.2;
+      targetCameraZ = 5.1;
+
+      document.getElementById('combat-crosshair').classList.add('hidden');
+      document.getElementById('canvas-container').classList.remove('combat-mode');
+      document.getElementById('screen-combat').classList.add('hidden');
+      document.getElementById('top-hud-bar').classList.remove('hidden');
+      switchScreen('lobby');
+      showToast(`تمت العودة للوبي وحفظ مكاسبك (+${combatEarnedGold} ذهب)`);
+    }
+
+    function clearCombatEntities() {
+      enemies.forEach(e => {
+        if (e && e.mesh) scene.remove(e.mesh);
+      });
+      enemies = [];
+
+      bullets.forEach(b => {
+        if (b && b.mesh) scene.remove(b.mesh);
+      });
+      bullets = [];
+
+      effects.forEach(fx => {
+        if (fx && fx.mesh) scene.remove(fx.mesh);
+      });
+      effects = [];
+    }
+
+    function spawnWaveEnemies() {
+      clearCombatEntities();
+
+      let count = 6;
+      if (selectedModeKey === 'br') count = 8 + combatWave * 2;
+      else if (selectedModeKey === 'cs') count = 6;
+      else if (selectedModeKey === 'lw') count = 1;
+      else if (selectedModeKey === 'zombie') count = 7 + combatWave * 3;
+      else if (selectedModeKey === 'training') count = 5;
+
+      const isZombie = selectedModeKey === 'zombie';
+      const enemyColor = isZombie ? 0x16a34a : 0xdc2626;
+      const headColor = isZombie ? 0x4ade80 : 0xfbbf24;
+
+      for (let i = 0; i < count; i++) {
+        const group = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(0.65, 1.35, 0.4),
+          new THREE.MeshStandardMaterial({ color: enemyColor, roughness: 0.4 })
+        );
+        body.position.y = 0.85;
+
+        const head = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 0.45, 0.45),
+          new THREE.MeshStandardMaterial({ color: headColor })
+        );
+        head.position.y = 1.78;
+
+        group.add(body, head);
+        const angle = (i / count) * Math.PI * 2;
+        const radius = 8 + Math.random() * 8;
+        group.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius - 3);
+        scene.add(group);
+
+        enemies.push({
+          mesh: group,
+          hp: isZombie ? 60 + combatWave * 15 : 80,
+          speed: isZombie ? 0.032 + combatWave * 0.004 : 0.022,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      updateCombatHUD();
+    }
+
+    function setMoveKey(dir, state) {
+      moveKeys[dir] = state;
+    }
+
+    function triggerJump() {
+      if (isGrounded) {
+        playerVy = 0.16;
+        isGrounded = false;
+        playSound('click');
+      }
+    }
+
+    function reloadWeapon() {
+      combatAmmo = 30;
+      playSound('click');
+      updateCombatHUD();
+      showToast('🔫 تم تعبئة الذخيرة (30)');
+    }
+
+    function fireWeapon() {
+      if (!isCombatActive) return;
+      if (combatAmmo <= 0) {
+        reloadWeapon();
+        return;
+      }
+
+      combatAmmo--;
+      playSound('shoot');
+      updateCombatHUD();
+
+      const bulletMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+      );
+
+      // اتجاه الإطلاق نحو أقرب عدو أو للأمام حسب دوران اللاعب
+      let dir = new THREE.Vector3(Math.sin(characterGroup.rotation.y), 0, Math.cos(characterGroup.rotation.y)).normalize();
+
+      if (enemies.length > 0) {
+        let nearest = enemies[0];
+        let minDist = characterGroup.position.distanceTo(nearest.mesh.position);
+        enemies.forEach(en => {
+          const d = characterGroup.position.distanceTo(en.mesh.position);
+          if (d < minDist) {
+            minDist = d;
+            nearest = en;
+          }
+        });
+        if (minDist < 22) {
+          const targetPos = nearest.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+          const originPos = characterGroup.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+          dir = targetPos.sub(originPos).normalize();
+          characterGroup.rotation.y = Math.atan2(dir.x, dir.z);
+        }
+      }
+
+      bulletMesh.position.copy(characterGroup.position).add(new THREE.Vector3(0, 1.35, 0)).addScaledVector(dir, 0.7);
+      scene.add(bulletMesh);
+
+      bullets.push({
+        mesh: bulletMesh,
+        vel: dir.multiplyScalar(0.85),
+        life: 65
+      });
+    }
+
+    function spawnExplosion(pos, colorHex = 0xf59e0b) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.1, 0.9, 20),
+        new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      ring.position.copy(pos);
+      ring.position.y = 1.1;
+      ring.lookAt(camera.position);
+      scene.add(ring);
+      effects.push({ mesh: ring, scale: 1, life: 16 });
+    }
+
+    function updateCombatSimulation(t) {
+      if (!isCombatActive) return;
+
+      const moveSpeed = 0.12;
+      let dx = 0, dz = 0;
+      if (moveKeys.forward) dz -= 1;
+      if (moveKeys.backward) dz += 1;
+      if (moveKeys.left) dx -= 1;
+      if (moveKeys.right) dx += 1;
+
+      if (dx !== 0 || dz !== 0) {
+        const len = Math.hypot(dx, dz);
+        dx = (dx / len) * moveSpeed;
+        dz = (dz / len) * moveSpeed;
+        characterGroup.position.x = Math.max(-18, Math.min(18, characterGroup.position.x + dx));
+        characterGroup.position.z = Math.max(-18, Math.min(18, characterGroup.position.z + dz));
+        characterGroup.rotation.y = Math.atan2(dx, dz);
+      }
+
+      // الجاذبية والقفز
+      if (!isGrounded) {
+        characterGroup.position.y += playerVy;
+        playerVy -= 0.0085;
+        if (characterGroup.position.y <= 0) {
+          characterGroup.position.y = 0;
+          playerVy = 0;
+          isGrounded = true;
+        }
+      }
+
+      // تحديث الكاميرا لتتبع اللاعب
+      camera.position.x += (characterGroup.position.x - camera.position.x) * 0.1;
+      camera.position.z += (characterGroup.position.z + targetCameraZ - camera.position.z) * 0.1;
+      camera.lookAt(characterGroup.position.x, 1.3, characterGroup.position.z - 2);
+
+      let waveCleared = false;
+
+      // تحريك الطلقات وفحص الإصابة بأمان
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        if (!b || !b.mesh) {
+          bullets.splice(i, 1);
+          continue;
+        }
+        b.mesh.position.add(b.vel);
+        b.life--;
+
+        let hitEnemyIndex = -1;
+        for (let j = enemies.length - 1; j >= 0; j--) {
+          const en = enemies[j];
+          if (!en || !en.mesh) {
+            enemies.splice(j, 1);
+            continue;
+          }
+          const enPos = en.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0));
+          if (b.mesh.position.distanceTo(enPos) < 1.15) {
+            hitEnemyIndex = j;
+            break;
+          }
+        }
+
+        if (hitEnemyIndex !== -1) {
+          playSound('hit');
+          spawnExplosion(b.mesh.position, 0xfde047);
+          scene.remove(b.mesh);
+          bullets.splice(i, 1);
+
+          const targetEnemy = enemies[hitEnemyIndex];
+          if (targetEnemy && targetEnemy.mesh) {
+            targetEnemy.hp -= 40;
+            if (targetEnemy.hp <= 0) {
+              spawnExplosion(targetEnemy.mesh.position, 0xef4444);
+              scene.remove(targetEnemy.mesh);
+              enemies.splice(hitEnemyIndex, 1);
+
+              combatKills++;
+              totalKills++;
+              combatEarnedGold += 100;
+              updateBalances(0, 100);
+              document.getElementById('hud-kills-count').textContent = totalKills;
+              if (combatKills >= 3) completeMission('m3');
+
+              if (enemies.length === 0) {
+                waveCleared = true;
+              }
+            }
+          }
+          updateCombatHUD();
+        } else if (b.life <= 0) {
+          scene.remove(b.mesh);
+          bullets.splice(i, 1);
+        }
+      }
+
+      if (waveCleared && isCombatActive) {
+        combatWave++;
+        combatHp = Math.min(combatMaxHp, combatHp + 40);
+        combatArmor = 100;
+        showToast(`🏆 تم إنهاء الموجة! بدأت الموجة ${combatWave} +40 صحة`);
+        spawnWaveEnemies();
+        return;
+      }
+
+      // تحريك الأعداء وهجومهم بأمان
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const en = enemies[i];
+        if (!en || !en.mesh) {
+          enemies.splice(i, 1);
+          continue;
+        }
+        const toPlayer = characterGroup.position.clone().sub(en.mesh.position);
+        toPlayer.y = 0;
+        const dist = toPlayer.length();
+        if (dist > 1.8 && selectedModeKey !== 'training') {
+          toPlayer.normalize();
+          en.mesh.position.addScaledVector(toPlayer, en.speed);
+          en.mesh.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+        } else if (dist <= 2.1 && selectedModeKey !== 'training' && Math.random() < 0.025) {
+          if (combatArmor > 0) {
+            combatArmor = Math.max(0, combatArmor - 8);
+          } else {
+            combatHp = Math.max(0, combatHp - 10);
+          }
+          updateCombatHUD();
+
+          if (combatHp <= 0) {
+            combatHp = combatMaxHp;
+            combatArmor = 100;
+            characterGroup.position.set(0, 0, 5);
+            showToast('💥 تمت إعادتك إلى ساحة القتال بصحة كاملة!');
+            updateCombatHUD();
+          }
+        }
+      }
+
+      // تحديث مؤثرات الانفجار بأمان
+      for (let i = effects.length - 1; i >= 0; i--) {
+        const fx = effects[i];
+        if (!fx || !fx.mesh) {
+          effects.splice(i, 1);
+          continue;
+        }
+        fx.scale += 0.18;
+        fx.mesh.scale.setScalar(fx.scale);
+        fx.mesh.material.opacity -= 0.06;
+        fx.life--;
+        if (fx.life <= 0) {
+          scene.remove(fx.mesh);
+          effects.splice(i, 1);
+        }
+      }
+    }
+
+    function buildCharacter() {
+      characterGroup = new THREE.Group();
+      scene.add(characterGroup);
+
+      materials = {
+        skin: new THREE.MeshStandardMaterial({ color: 0x151520, roughness: 0.45 }),
+        hair: new THREE.MeshStandardMaterial({ color: 0x111118, roughness: 0.5 }),
+        hairAccent: new THREE.MeshBasicMaterial({ color: 0xff1e56 }),
+        eyes: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+        torso: new THREE.MeshStandardMaterial({ color: 0x13111c, roughness: 0.4 }),
+        torsoTrim: new THREE.MeshBasicMaterial({ color: 0xd946ef }),
+        arms: new THREE.MeshStandardMaterial({ color: 0x13111c, roughness: 0.45 }),
+        legs: new THREE.MeshStandardMaterial({ color: 0x12101a, roughness: 0.5 }),
+        legTrim: new THREE.MeshBasicMaterial({ color: 0xe11d48 }),
+        shoes: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 }),
+        handFlame: new THREE.MeshBasicMaterial({ color: 0xff1e42, transparent: true, opacity: 0.85 })
+      };
+
+      torsoGroup = new THREE.Group();
+      torsoGroup.position.y = 1.35;
+      characterGroup.add(torsoGroup);
+
+      const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.36), materials.torso);
+      const beltMesh = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.12, 0.39), materials.torsoTrim);
+      beltMesh.position.y = -0.28;
+      torsoGroup.add(chestMesh, beltMesh);
+
+      headGroup = new THREE.Group();
+      headGroup.position.y = 0.58;
+      torsoGroup.add(headGroup);
+
+      const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), materials.skin);
+      const hairCap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.24, 0.5), materials.hair);
+      hairCap.position.y = 0.16;
+      const hairSpike = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.35, 6), materials.hairAccent);
+      hairSpike.position.set(0, 0.38, -0.05);
+      hairSpike.rotation.x = -0.35;
+
+      const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.04), materials.eyes);
+      leftEye.position.set(-0.11, 0.02, 0.23);
+      const rightEye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.04), materials.eyes);
+      rightEye.position.set(0.11, 0.02, 0.23);
+      headGroup.add(headMesh, hairCap, hairSpike, leftEye, rightEye);
+
+      leftArmGroup = new THREE.Group();
+      leftArmGroup.position.set(-0.42, 0.24, 0);
+      torsoGroup.add(leftArmGroup);
+      const lArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.22), materials.arms);
+      lArmMesh.position.y = -0.26;
+      leftFlameMesh = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.38, 8), materials.handFlame);
+      leftFlameMesh.position.set(0, -0.62, 0);
+      leftFlameMesh.rotation.x = Math.PI;
+      leftArmGroup.add(lArmMesh, leftFlameMesh);
+
+      rightArmGroup = new THREE.Group();
+      rightArmGroup.position.set(0.42, 0.24, 0);
+      torsoGroup.add(rightArmGroup);
+      const rArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.22), materials.arms);
+      rArmMesh.position.y = -0.26;
+      rightFlameMesh = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.38, 8), materials.handFlame);
+      rightFlameMesh.position.set(0, -0.62, 0);
+      rightFlameMesh.rotation.x = Math.PI;
+      rightArmGroup.add(rArmMesh, rightFlameMesh);
+
+      heldWeaponGroup = new THREE.Group();
+      heldWeaponGroup.position.set(0, -0.46, 0.14);
+      heldWeaponGroup.rotation.x = Math.PI / 2;
+      weaponBodyMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.16, 0.62),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.6, roughness: 0.3 })
+      );
+      weaponAccentMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.06, 0.32),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      weaponAccentMesh.position.y = 0.08;
+      weaponBarrelMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 0.24, 10),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.2 })
+      );
+      weaponBarrelMesh.rotation.x = Math.PI / 2;
+      weaponBarrelMesh.position.z = 0.38;
+      heldWeaponGroup.add(weaponBodyMesh, weaponAccentMesh, weaponBarrelMesh);
+      rightArmGroup.add(heldWeaponGroup);
+
+      leftLegGroup = new THREE.Group();
+      leftLegGroup.position.set(-0.18, 0.98, 0);
+      characterGroup.add(leftLegGroup);
+      const lLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 0.26), materials.legs);
+      lLegMesh.position.y = -0.38;
+      const lShoeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.36), materials.shoes);
+      lShoeMesh.position.set(0, -0.82, 0.05);
+      leftLegGroup.add(lLegMesh, lShoeMesh);
+
+      rightLegGroup = new THREE.Group();
+      rightLegGroup.position.set(0.18, 0.98, 0);
+      characterGroup.add(rightLegGroup);
+      const rLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 0.26), materials.legs);
+      rLegMesh.position.y = -0.38;
+      const rShoeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.36), materials.shoes);
+      rShoeMesh.position.set(0, -0.82, 0.05);
+      rightLegGroup.add(rLegMesh, rShoeMesh);
+
+      accSpirit = new THREE.Group();
+      accSpirit.position.set(0, 2.35, -0.45);
+      const spiritBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.95, 0.25),
+        new THREE.MeshStandardMaterial({ color: 0x1e1b4b, emissive: 0x38bdf8, emissiveIntensity: 0.35 })
+      );
+      const spiritEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.06), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+      spiritEyeL.position.set(-0.16, 0.15, 0.14);
+      const spiritEyeR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.06), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+      spiritEyeR.position.set(0.16, 0.15, 0.14);
+      accSpirit.add(spiritBody, spiritEyeL, spiritEyeR);
+      characterGroup.add(accSpirit);
+
+      accWings = new THREE.Group();
+      accWings.position.set(0, 1.55, -0.26);
+      const leftWing = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.45, 0.06),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 })
+      );
+      leftWing.position.set(-0.62, 0.15, -0.1);
+      const rightWing = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.45, 0.06),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 })
+      );
+      rightWing.position.set(0.62, 0.15, -0.1);
+      accWings.add(leftWing, rightWing);
+      accWings.visible = false;
+      characterGroup.add(accWings);
+
+      accKatana = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 1.35, 0.05),
+        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+      );
+      accKatana.position.set(0, 1.6, -0.25);
+      accKatana.rotation.z = -0.55;
+      accKatana.visible = false;
+      characterGroup.add(accKatana);
+
+      accScroll = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 0.95, 16),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 })
+      );
+      accScroll.position.set(0, 1.65, -0.28);
+      accScroll.visible = false;
+      characterGroup.add(accScroll);
+
+      accCobra = new THREE.Mesh(
+        new THREE.TorusGeometry(0.95, 0.045, 12, 48),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      accCobra.position.set(0, 1.35, -0.22);
+      accCobra.visible = false;
+      characterGroup.add(accCobra);
+
+      accShield = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.55, 0.08, 6),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+      );
+      accShield.rotation.x = Math.PI / 2;
+      accShield.position.set(0, 1.4, -0.26);
+      accShield.visible = false;
+      characterGroup.add(accShield);
+    }
+
+    function applyBundleColors(bundle) {
+      if (!bundle || !materials.skin) return;
+      const c = bundle.colors;
+      materials.skin.color.setHex(c.skin);
+      materials.hair.color.setHex(c.hair);
+      materials.hairAccent.color.setHex(c.hairAccent);
+      materials.eyes.color.setHex(c.eyes);
+      materials.torso.color.setHex(c.torso);
+      materials.torsoTrim.color.setHex(c.torsoTrim);
+      materials.arms.color.setHex(c.arms);
+      materials.legs.color.setHex(c.legs);
+      materials.legTrim.color.setHex(c.legTrim);
+      materials.shoes.color.setHex(c.shoes);
+      materials.handFlame.color.setHex(c.handFlame);
+
+      if (auraRing1) auraRing1.material.color.setHex(c.auraSecondary);
+      if (auraRing2) auraRing2.material.color.setHex(c.auraPrimary);
+
+      accSpirit.visible = c.backAccessory === 'spirit';
+      accWings.visible = c.backAccessory === 'wings';
+      accKatana.visible = c.backAccessory === 'katana';
+      accScroll.visible = c.backAccessory === 'scroll';
+      accCobra.visible = c.backAccessory === 'cobra';
+      accShield.visible = c.backAccessory === 'shield';
+
+      if (accWings.visible) {
+        accWings.children.forEach(w => w.material.color.setHex(c.accGlow));
+      }
+      if (accKatana.visible) accKatana.material.color.setHex(c.accGlow);
+      if (accCobra.visible) accCobra.material.color.setHex(c.accGlow);
+      if (accShield.visible) accShield.material.color.setHex(c.accGlow);
+
+      const hEl = document.getElementById('include-head');
+      const tEl = document.getElementById('include-top');
+      const bEl = document.getElementById('include-bottom');
+      const sEl = document.getElementById('include-shoes');
+      if (hEl) hEl.textContent = bundle.icons.head;
+      if (tEl) tEl.textContent = bundle.icons.top;
+      if (bEl) bEl.textContent = bundle.icons.bottom;
+      if (sEl) sEl.textContent = bundle.icons.shoes;
+
+      const lobbyEquipped = document.getElementById('lobby-equipped-name');
+      if (lobbyEquipped) lobbyEquipped.textContent = bundle.name;
+    }
+
+    function applyWeaponToCharacter(weapon) {
+      if (!weapon || !heldWeaponGroup) return;
+      heldWeaponGroup.visible = showWeaponInLobby;
+      if (weaponBodyMesh) weaponBodyMesh.material.color.setHex(weapon.bodyColor);
+      if (weaponAccentMesh) weaponAccentMesh.material.color.setHex(weapon.accentColor);
+      if (weaponBarrelMesh) {
+        weaponBarrelMesh.scale.set(1, weapon.barrelLength / 0.24, 1);
+      }
+    }
+
+    function buildParticles() {
+      const count = 140;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 8;
+        positions[i * 3 + 1] = Math.random() * 4.2;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 6;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.055, transparent: true, opacity: 0.75 });
+      particlesSystem = new THREE.Points(geo, mat);
+      scene.add(particlesSystem);
+    }
+
+    function switchVaultTab(tab) {
+      playSound('click');
+      currentVaultTab = tab;
+      document.querySelectorAll('.vtab-btn').forEach(btn => {
+        const isTarget = btn.getAttribute('data-vtab') === tab;
+        btn.className = isTarget
+          ? 'vtab-btn ff-tab-active py-2 px-2 rounded-lg text-xs text-right flex items-center justify-between transition'
+          : 'vtab-btn py-2 px-2 rounded-lg text-xs text-gray-300 hover:bg-white/10 text-right flex items-center justify-between transition';
+      });
+      renderVaultGrid();
+    }
+
+    function selectCategory(cat) {
+      playSound('click');
+      currentCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach(pill => {
+        const isTarget = pill.getAttribute('data-cat') === cat;
+        pill.className = isTarget
+          ? 'cat-pill ff-tab-active px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0'
+          : 'cat-pill bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0';
+      });
+      renderVaultGrid();
+    }
+
+    function renderVaultGrid() {
+      const grid = document.getElementById('items-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      if (currentVaultTab === 'emotes') {
+        EMOTES.forEach(em => {
+          const isActive = currentAnim === em.id;
+          const card = document.createElement('div');
+          card.className = `ff-card ${isActive ? 'ff-card-selected' : ''} rounded-lg p-2.5 flex flex-col items-center justify-between cursor-pointer text-center`;
+          card.onclick = () => {
+            setAnimation(em.id);
+            renderVaultGrid();
+          };
+          card.innerHTML = `
+            <div class="text-2xl my-1">${em.icon}</div>
+            <div class="text-[11px] font-black text-white line-clamp-1">${em.name}</div>
+            <div class="text-[9px] text-amber-300 font-bold mt-0.5">${isActive ? 'قيد التشغيل ✓' : 'تشغيل الحركة'}</div>
+          `;
+          grid.appendChild(card);
+        });
+        return;
+      }
+
+      const searchVal = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      const rarityVal = document.getElementById('rarity-filter')?.value || 'all';
+
+      const filtered = BUNDLES.filter(b => {
+        const matchCat = currentCategory === 'all' || b.category === currentCategory;
+        const matchRarity = rarityVal === 'all' || b.rarity === rarityVal;
+        const matchSearch = !searchVal || b.name.toLowerCase().includes(searchVal) || b.desc.toLowerCase().includes(searchVal);
+        return matchCat && matchRarity && matchSearch;
+      });
+
+      filtered.forEach(b => {
+        const isSelected = selectedBundleId === b.id;
+        const card = document.createElement('div');
+        card.className = `ff-card rarity-${b.rarity} ${isSelected ? 'ff-card-selected' : ''} rounded-lg p-2 flex flex-col justify-between cursor-pointer relative`;
+        card.onclick = () => selectBundle(b.id);
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between text-[9px]">
+            <span class="px-1.5 py-0.5 rounded bg-black/60 text-amber-300 font-bold">${b.rarityLabel}</span>
+            ${!b.unlocked ? `<span class="px-1.5 py-0.5 rounded bg-cyan-400 text-gray-950 font-black">${b.price}💎</span>` : '<span class="text-emerald-400 font-black">✓</span>'}
+          </div>
+          <div class="my-1.5 h-12 rounded-md bg-white/5 border border-white/10 flex items-center justify-center gap-1 text-xl">
+            <span>${b.icons.head}</span>
+            <span>${b.icons.top}</span>
+          </div>
+          <div class="text-[11px] font-black text-white truncate">${b.name}</div>
+          <div class="text-[9px] text-cyan-200 truncate">${b.effectLabel}</div>
+        `;
+        grid.appendChild(card);
+      });
+
+      const activeBundle = BUNDLES.find(b => b.id === selectedBundleId) || BUNDLES[0];
+      document.getElementById('current-bundle-name').textContent = activeBundle.name;
+      document.getElementById('current-bundle-badge').textContent = activeBundle.rarityLabel;
+      document.getElementById('current-bundle-effect').textContent = activeBundle.effectLabel;
+      document.getElementById('current-bundle-desc').textContent = activeBundle.desc;
+
+      const actionText = document.getElementById('vault-action-text');
+      if (actionText) {
+        actionText.textContent = activeBundle.unlocked ? 'تجهيز الحزمة ✓' : `فتح الحزمة (${activeBundle.price} 💎)`;
+      }
+    }
+
+    function selectBundle(bundleId) {
+      const b = BUNDLES.find(item => item.id === bundleId);
+      if (!b) return;
+      playSound('click');
+      selectedBundleId = b.id;
+      applyBundleColors(b);
+      ensureCharacterVisible();
+      triedSkinsSet.add(b.id);
+      if (triedSkinsSet.size >= 4) completeMission('m2');
+      renderVaultGrid();
+    }
+
+    function handleVaultPrimaryAction() {
+      const b = BUNDLES.find(item => item.id === selectedBundleId);
+      if (!b) return;
+
+      if (!b.unlocked) {
+        if (diamonds >= b.price) {
+          updateBalances(-b.price, 0);
+          b.unlocked = true;
+          updateUnlockedCount();
+          showToast(`🎉 تم فتح "${b.name}" وتجهيزها!`);
+        } else {
+          showToast('⚠️ جواهرك غير كافية لفتح هذه الحزمة!');
+          openModal('topup');
+          return;
+        }
+      } else {
+        playSound('click');
+        showToast(`✓ تم تجهيز "${b.name}" بنجاح!`);
+      }
+      applyBundleColors(b);
+      renderVaultGrid();
+    }
+
+    function updateUnlockedCount() {
+      const count = BUNDLES.filter(b => b.unlocked).length;
+      document.getElementById('unlocked-count').textContent = `${count} / ${BUNDLES.length}`;
+    }
+
+    function setAnimation(animName) {
+      playSound('click');
+      currentAnim = animName;
+      if (animName !== 'idle') completeMission('m1');
+      document.querySelectorAll('.lobby-anim-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('onclick').includes(`'${animName}'`));
+      });
+    }
+
+    function toggleModeDropdown() {
+      playSound('click');
+      document.getElementById('modes-dropdown').classList.toggle('hidden');
+    }
+
+    function openModal(modalName, subTab = null) {
+      if (modalName === 'dev' && !developerPanelUnlocked) {
+        openDeveloperPanel();
+        return;
+      }
+      playSound('click');
+      const dropdownEl = document.getElementById('modes-dropdown');
+      if (dropdownEl) dropdownEl.classList.add('hidden');
+      closeModals();
+      const targetModal = document.getElementById(`modal-${modalName}`);
+      if (targetModal) targetModal.classList.remove('hidden');
+      if (modalName === 'events') {
+        renderRoyaleHexGrid(-1);
+        if (subTab) switchEventSubTab(subTab);
+      } else if (modalName === 'friends') {
+        populateGiftSelects();
+        renderFriendsUI();
+      } else if (modalName === 'dev') {
+        populateGiftSelects();
+      }
+      renderMissions();
+    }
+
+    function closeModals() {
+      ['events', 'topup', 'friends', 'dev'].forEach(name => {
+        const el = document.getElementById(`modal-${name}`);
+        if (el) el.classList.add('hidden');
+      });
+    }
+
+    function copyMyPlayerId() {
+      playSound('click');
+      const tempInput = document.createElement('input');
+      tempInput.value = myPlayerId;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`📋 تم نسخ المعرّف الخاص بك: ${myPlayerId}`);
+    }
+
+    function populateGiftSelects() {
+      const giftSelect = document.getElementById('gift-bundle-select');
+      const devSelect = document.getElementById('dev-bundle-select');
+      const optionsHtml = BUNDLES.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+      if (giftSelect) {
+        giftSelect.innerHTML = optionsHtml;
+        giftSelect.value = selectedBundleId;
+      }
+      if (devSelect) {
+        devSelect.innerHTML = optionsHtml;
+        devSelect.value = selectedBundleId;
+      }
+    }
+
+    function renderFriendsUI() {
+      const idText = document.getElementById('modal-my-id-text');
+      if (idText) idText.textContent = myPlayerId;
+
+      const squadBox = document.getElementById('lobby-squad-list');
+      if (squadBox) {
+        const active = FRIENDS_LIST.filter(f => f.inSquad);
+        squadBox.innerHTML = active.length
+          ? active.map(f => `<div class="flex items-center justify-between bg-white/5 px-2 py-1 rounded">
+              <span class="font-bold text-white truncate">${f.name}</span>
+              <span class="text-[9px] text-emerald-300 font-mono">${f.id}</span>
+            </div>`).join('')
+          : '<div class="text-[10px] text-gray-400">لا يوجد أصدقاء في الفريق حالياً</div>';
+      }
+
+      const listContainer = document.getElementById('friends-list-container');
+      if (!listContainer) return;
+      listContainer.innerHTML = '';
+
+      FRIENDS_LIST.forEach(friend => {
+        const b = BUNDLES.find(item => item.id === friend.bundleId) || BUNDLES[0];
+        const card = document.createElement('div');
+        card.className = 'ff-card p-3 rounded-xl flex items-center justify-between gap-2';
+        card.innerHTML = `
+          <div>
+            <div class="text-xs font-black text-white flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>${friend.name}</span>
+            </div>
+            <div class="text-[10px] text-cyan-300 font-mono mt-0.5">ID: ${friend.id}</div>
+            <div class="text-[10px] text-amber-300 mt-0.5">الزي: ${b.name}</div>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <button onclick="toggleFriendInSquad('${friend.id}')" class="px-2.5 py-1 rounded text-[10px] font-black cursor-pointer ${friend.inSquad ? 'bg-emerald-400 text-gray-950' : 'bg-white/10 text-white hover:bg-emerald-500/30'}">
+              ${friend.inSquad ? 'في الفريق ✓' : 'ضم للفريق'}
+            </button>
+            <button onclick="quickGiftToFriend('${friend.id}')" class="px-2.5 py-1 rounded bg-fuchsia-600/80 hover:bg-fuchsia-500 text-white text-[10px] font-black cursor-pointer">
+              إرسال سكن 🎁
+            </button>
+          </div>
+        `;
+        listContainer.appendChild(card);
+      });
+    }
+
+    function addFriendById() {
+      const idInput = document.getElementById('friend-id-input');
+      const nameInput = document.getElementById('friend-name-input');
+      const rawId = (idInput?.value || '').trim().toUpperCase();
+      if (!rawId) {
+        showToast('⚠️ يرجى إدخال ID الصديق أولاً');
+        return;
+      }
+      if (rawId === myPlayerId.toUpperCase()) {
+        showToast('⚠️ هذا هو المعرّف الخاص بك بالفعل');
+        return;
+      }
+
+      const existing = FRIENDS_LIST.find(f => f.id.toUpperCase() === rawId);
+      if (existing) {
+        existing.inSquad = true;
+      } else {
+        const customName = (nameInput?.value || '').trim() || `لاعب (${rawId.slice(-4)})`;
+        FRIENDS_LIST.push({
+          id: rawId,
+          name: customName,
+          bundleId: 'phoenix',
+          inSquad: true,
+          online: true
+        });
+      }
+
+      playSound('click');
+      if (idInput) idInput.value = '';
+      if (nameInput) nameInput.value = '';
+      buildFriendMeshes();
+      renderFriendsUI();
+      showToast(`👥 تمت إضافة الصديق (${rawId}) إلى فريقك في اللوبي والقتال!`);
+    }
+
+    function toggleFriendInSquad(friendId) {
+      playSound('click');
+      const f = FRIENDS_LIST.find(item => item.id === friendId);
+      if (!f) return;
+      f.inSquad = !f.inSquad;
+      buildFriendMeshes();
+      renderFriendsUI();
+      showToast(f.inSquad ? `تم ضم ${f.name} (${f.id}) للفريق` : `تم إخراج ${f.name} من الفريق`);
+    }
+
+    function quickGiftToFriend(friendId) {
+      const targetInput = document.getElementById('gift-target-id');
+      if (targetInput) targetInput.value = friendId;
+      sendBundleGiftToId();
+    }
+
+    function sendBundleGiftToId() {
+      const targetId = (document.getElementById('gift-target-id')?.value || '').trim().toUpperCase();
+      const bundleId = document.getElementById('gift-bundle-select')?.value || selectedBundleId;
+      const bundle = BUNDLES.find(b => b.id === bundleId);
+
+      if (!targetId) {
+        showToast('⚠️ يرجى إدخال ID المستقبل لإرسال الملابس');
+        return;
+      }
+      if (!bundle) return;
+
+      playSound('click');
+      const friend = FRIENDS_LIST.find(f => f.id.toUpperCase() === targetId);
+      if (friend) {
+        friend.bundleId = bundle.id;
+        friend.inSquad = true;
+      } else {
+        FRIENDS_LIST.push({
+          id: targetId,
+          name: `صديق ${targetId.slice(-4)}`,
+          bundleId: bundle.id,
+          inSquad: true,
+          online: true
+        });
+      }
+
+      buildFriendMeshes();
+      renderFriendsUI();
+      showToast(`🎁 تم إرسال "${bundle.name}" إلى ID: ${targetId} وظهر بها في اللوبي!`);
+    }
+
+    function openSendGiftModalForSelected() {
+      openModal('friends');
+      const sel = document.getElementById('gift-bundle-select');
+      if (sel) sel.value = selectedBundleId;
+    }
+
+    // --- دوال قائمة المطور الخاصة بك ---
+    function devGrantCurrency(addD, addG) {
+      playSound('click');
+      updateBalances(addD, addG);
+      showToast(`🛠️ وضع المطور: تمت إضافة +${addD} جوهرة و +${addG.toLocaleString()} ذهب`);
+    }
+
+    function devUnlockAllBundles() {
+      playSound('click');
+      BUNDLES.forEach(b => { b.unlocked = true; });
+      updateUnlockedCount();
+      renderVaultGrid();
+      showToast('🛠️ وضع المطور: تم فتح جميع الملابس والحزم (18/18)!');
+    }
+
+    function devUnlockAllWeapons() {
+      playSound('click');
+      WEAPONS.forEach(w => { w.unlocked = true; });
+      renderWeaponsGrid();
+      showToast('🛠️ وضع المطور: تم فتح جميع الأسلحة والسكنات (10/10)!');
+    }
+
+    function devRepairCharacterVisibility() {
+      playSound('click');
+      ensureCharacterVisible();
+      if (characterGroup) {
+        characterGroup.position.set(isCombatActive ? characterGroup.position.x : (currentScreen === 'vault' || currentScreen === 'weapons' ? targetOffsetX : 0), 0, isCombatActive ? characterGroup.position.z : 0);
+      }
+      showToast('🛠️ تم فحص وإصلاح ظهور الشخصية بالكامل في المشهد!');
+    }
+
+    function devSendBundleById() {
+      const targetId = (document.getElementById('dev-target-id')?.value || '').trim().toUpperCase() || 'FF-VIP-999';
+      const bundleId = document.getElementById('dev-bundle-select')?.value || 'doodle';
+      const bundle = BUNDLES.find(b => b.id === bundleId);
+      if (!bundle) return;
+
+      playSound('click');
+      bundle.unlocked = true;
+      updateUnlockedCount();
+      renderVaultGrid();
+
+      const existing = FRIENDS_LIST.find(f => f.id.toUpperCase() === targetId);
+      if (existing) {
+        existing.bundleId = bundle.id;
+        existing.inSquad = true;
+      } else {
+        FRIENDS_LIST.push({
+          id: targetId,
+          name: `VIP ${targetId.slice(-4)}`,
+          bundleId: bundle.id,
+          inSquad: true,
+          online: true
+        });
+      }
+      buildFriendMeshes();
+      renderFriendsUI();
+      showToast(`🛠️ أرسل المطور "${bundle.name}" إلى ID: ${targetId} وتم فتحها!`);
+    }
+
+    function devApplyCustomMyId() {
+      const inputVal = (document.getElementById('dev-custom-my-id')?.value || '').trim().toUpperCase();
+      if (!inputVal) return;
+      playSound('click');
+      myPlayerId = inputVal;
+      const myIdSpan = document.getElementById('my-player-id');
+      const modalIdSpan = document.getElementById('modal-my-id-text');
+      if (myIdSpan) myIdSpan.textContent = myPlayerId;
+      if (modalIdSpan) modalIdSpan.textContent = myPlayerId;
+      showToast(`🛠️ تم تحديث معرّفك الخاص إلى: ${myPlayerId}`);
+    }
+
+    function switchEventSubTab(tab) {
+      ['spin', 'daily', 'missions'].forEach(t => {
+        document.getElementById(`ev-content-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`ev-tab-${t}`);
+        btn.className = t === tab
+          ? 'ff-tab-active px-4 py-1.5 rounded-lg text-xs sm:text-sm'
+          : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm bg-white/5 text-gray-300 hover:bg-white/10';
+      });
+    }
+
+    let currentWheelAngle = 0;
+    let isLuckWheelSpinning = false;
+    function spinLuckWheel(spinsCount, cost) {
+      if (isLuckWheelSpinning) return;
+      if (diamonds < cost) {
+        showToast('⚠️ رصيد الجواهر غير كافٍ!');
+        openModal('topup');
+        return;
+      }
+      playSound('click');
+      updateBalances(-cost, 0);
+      isLuckWheelSpinning = true;
+      currentWheelAngle += 1440 + Math.floor(Math.random() * 360);
+      document.getElementById('spin-wheel-disc').style.transform = `rotate(${currentWheelAngle}deg)`;
+
+      setTimeout(() => {
+        isLuckWheelSpinning = false;
+        const locked = BUNDLES.filter(b => !b.unlocked);
+        if (locked.length > 0 && (spinsCount === 5 || Math.random() > 0.45)) {
+          const prize = locked[Math.floor(Math.random() * locked.length)];
+          prize.unlocked = true;
+          updateUnlockedCount();
+          selectBundle(prize.id);
+          showToast(`🎁 مبروك! ربحت "${prize.name}"!`);
+        } else {
+          const wonD = spinsCount === 5 ? 300 : 120;
+          updateBalances(wonD, 2000);
+          showToast(`💎 ربحت ${wonD} جوهرة + 2,000 ذهب!`);
+        }
+      }, 3900);
+    }
+
+    function claimDailyReward(day, addD, addG) {
+      playSound('click');
+      const btn = document.getElementById(`claim-day-${day}`);
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = 'تم الاستلام ✓';
+      btn.className = 'mt-2 w-full py-1.5 rounded-lg bg-gray-700 text-gray-400 font-bold text-xs';
+      updateBalances(addD, addG);
+      showToast(`🎁 تم استلام مكافأة اليوم ${day}!`);
+    }
+
+    function claimBundleReward(bundleId, btnId) {
+      playSound('click');
+      const bundle = BUNDLES.find(b => b.id === bundleId);
+      if (bundle) {
+        bundle.unlocked = true;
+        updateUnlockedCount();
+        selectBundle(bundleId);
+      }
+      const btn = document.getElementById(btnId);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'تم الفتح ✓';
+      }
+      showToast(`🔥 تم فتح ${bundle.name}!`);
+    }
+
+    function purchaseDiamonds(baseAmount, bonusAmount) {
+      playSound('click');
+      updateBalances(baseAmount + bonusAmount, 0);
+      const samurai = BUNDLES.find(b => b.id === 'samurai');
+      if (samurai && !samurai.unlocked) {
+        samurai.unlocked = true;
+        updateUnlockedCount();
+        showToast(`💎 تم شحن ${baseAmount + bonusAmount} جوهرة + فتح الساموراي الإمبراطوري!`);
+      } else {
+        showToast(`💎 تم شحن ${baseAmount + bonusAmount} جوهرة!`);
+      }
+    }
+
+    function updateBalances(deltaD, deltaG) {
+      diamonds = Math.max(0, diamonds + deltaD);
+      gold = Math.max(0, gold + deltaG);
+      const diamondEl = document.getElementById('diamond-balance');
+      const goldEl = document.getElementById('gold-balance');
+      if (diamondEl) diamondEl.textContent = diamonds.toLocaleString();
+      if (goldEl) goldEl.textContent = gold.toLocaleString();
+    }
+
+    function completeMission(id) {
+      const m = MISSIONS.find(item => item.id === id);
+      if (m && !m.done) {
+        m.done = true;
+        renderMissions();
+      }
+    }
+
+    function claimMission(id) {
+      const m = MISSIONS.find(item => item.id === id);
+      if (m && m.done && !m.claimed) {
+        m.claimed = true;
+        playSound('click');
+        updateBalances(m.reward, 0);
+        renderMissions();
+        showToast(`🎯 تم استلام ${m.reward} جوهرة!`);
+      }
+    }
+
+    function renderMissions() {
+      const mini = document.getElementById('lobby-mini-missions');
+      const full = document.getElementById('ev-content-missions');
+      if (mini) mini.innerHTML = '';
+      if (full) full.innerHTML = '';
+
+      MISSIONS.forEach(m => {
+        const statusHtml = m.claimed
+          ? `<span class="text-gray-400 font-bold">مكتمل ✓</span>`
+          : m.done
+          ? `<button onclick="claimMission('${m.id}')" class="px-2 py-0.5 rounded bg-emerald-400 text-gray-950 font-black animate-pulse">استلام ${m.reward}💎</button>`
+          : `<span class="text-cyan-300 font-bold">+${m.reward} 💎</span>`;
+
+        if (mini) {
+          mini.innerHTML += `<div class="flex items-center justify-between bg-white/5 px-2 py-1 rounded"><span class="text-gray-200 truncate max-w-[145px]">${m.title}</span>${statusHtml}</div>`;
+        }
+        if (full) {
+          full.innerHTML += `<div class="ff-card p-3 rounded-xl flex items-center justify-between"><div><div class="text-sm font-black text-white">${m.title}</div><div class="text-xs text-cyan-300">المكافأة: ${m.reward} جوهرة</div></div>${statusHtml}</div>`;
+        }
+      });
+    }
+
+    // =========================================================
+    // 7. أحداث الإدخال والماوس والكيبورد والكاميرا
+    // =========================================================
+    function setupInteractionEvents(container) {
+      container.addEventListener('mousedown', (e) => {
+        if (isCombatActive) {
+          fireWeapon();
+        }
+        isDragging = true;
+        previousMouseX = e.clientX;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        targetRotationY += (e.clientX - previousMouseX) * 0.012;
+        previousMouseX = e.clientX;
+      });
+
+      window.addEventListener('mouseup', () => isDragging = false);
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        adjustZoom(e.deltaY * 0.002);
+      }, { passive: false });
+
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          previousMouseX = e.touches[0].clientX;
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchmove', (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        targetRotationY += (e.touches[0].clientX - previousMouseX) * 0.015;
+        previousMouseX = e.touches[0].clientX;
+      }, { passive: true });
+
+      container.addEventListener('touchend', () => isDragging = false);
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') moveKeys.forward = true;
+        if (k === 's' || e.key === 'ArrowDown') moveKeys.backward = true;
+        if (k === 'a' || e.key === 'ArrowLeft') moveKeys.left = true;
+        if (k === 'd' || e.key === 'ArrowRight') moveKeys.right = true;
+        if (e.code === 'Space' && isCombatActive) {
+          e.preventDefault();
+          triggerJump();
+        }
+        if (k === 'r' && isCombatActive) reloadWeapon();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') moveKeys.forward = false;
+        if (k === 's' || e.key === 'ArrowDown') moveKeys.backward = false;
+        if (k === 'a' || e.key === 'ArrowLeft') moveKeys.left = false;
+        if (k === 'd' || e.key === 'ArrowRight') moveKeys.right = false;
+      });
+    }
+
+    function adjustZoom(delta) {
+      targetCameraZ = Math.min(8.5, Math.max(2.9, targetCameraZ + delta));
+    }
+
+    function resetCameraView() {
+      targetRotationY = 0.2;
+      targetCameraZ = 5.1;
+      autoRotate = false;
+      document.getElementById('lobby-rotate-btn').classList.remove('active');
+      showToast('تمت إعادة ضبط الكاميرا');
+    }
+
+    function toggleAutoRotate() {
+      autoRotate = !autoRotate;
+      document.getElementById('lobby-rotate-btn').classList.toggle('active', autoRotate);
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      if (!container || !camera || !renderer) return;
+      const width = Math.max(1, container.clientWidth || window.innerWidth);
+      const height = Math.max(1, container.clientHeight || window.innerHeight);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+      if (!isCombatActive) {
+        targetCameraZ = container.clientWidth < 640 ? 6.6 : 5.3;
+        targetOffsetX = (currentScreen === 'vault' || currentScreen === 'weapons') && window.innerWidth >= 768 ? -0.85 : 0;
+      }
+    }
+
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById('toast-notification');
+      document.getElementById('toast-text').textContent = message;
+      toast.classList.remove('hidden', 'toast-anim');
+      void toast.offsetWidth;
+      toast.classList.add('toast-anim');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // غيّر الرمز التالي إلى قيمة خاصة بك قبل نشر الملف. هذا قفل واجهة فقط وليس مصادقة آمنة.
+    const DEVELOPER_ACCESS_CODE = 'DEV-4827-CHANGE-ME';
+    let developerPanelUnlocked = false;
+
+    function openDeveloperPanel() {
+      if (!developerPanelUnlocked) {
+        const entered = window.prompt('أدخل رمز لوحة المطوّر:');
+        if (entered !== DEVELOPER_ACCESS_CODE) {
+          if (entered !== null) showToast('رمز المطوّر غير صحيح');
+          return;
+        }
+        developerPanelUnlocked = true;
+      }
+      const panel = document.getElementById('developer-panel');
+      panel.hidden = false;
+      panel.setAttribute('aria-hidden', 'false');
+      devRefreshStatus();
+    }
+
+    function closeDeveloperPanel() {
+      const panel = document.getElementById('developer-panel');
+      if (panel) { panel.hidden = true; panel.setAttribute('aria-hidden', 'true'); }
+    }
+
+    function devRefreshStatus() {
+      const output = document.getElementById('developer-panel-output');
+      if (!output) return;
+      const canvas = document.querySelector('#canvas-container canvas');
+      const box = document.getElementById('canvas-container');
+      output.textContent = [
+        `Three.js: ${typeof THREE !== 'undefined' ? 'محمّل' : 'غير محمّل'}`,
+        `Renderer: ${renderer ? 'جاهز' : 'غير جاهز'}`,
+        `Canvas: ${canvas ? 'موجود' : 'غير موجود'}`,
+        `حجم المشهد: ${box ? box.clientWidth + ' × ' + box.clientHeight : 'غير متاح'}`,
+        `الشخصية: ${characterGroup ? (characterGroup.visible ? 'مرئية' : 'مخفية') : 'لم تُنشأ'}`,
+        `عدد عناصر الشخصية: ${characterGroup ? characterGroup.children.length : 0}`,
+        `الشاشة الحالية: ${currentScreen}`
+      ].join('\n');
+    }
+
+    function devRepairCharacter() {
+      if (!scene || !camera || !renderer) {
+        showToast('المشهد ثلاثي الأبعاد لم يكتمل تحميله بعد');
+        return;
+      }
+      if (!characterGroup) buildCharacter();
+      ensureCharacterVisible();
+      if (!isCombatActive) {
+        targetOffsetX = (currentScreen === 'vault' || currentScreen === 'weapons') && window.innerWidth >= 768 ? -0.85 : 0;
+        targetCameraZ = window.innerWidth < 640 ? 6.6 : 5.3;
+      }
+      showToast('تمت محاولة إصلاح ظهور الشخصية');
+      devRefreshStatus();
+    }
+
+    function devResetCamera() {
+      resetCameraView();
+      if (camera) camera.lookAt(currentOffsetX * 0.65, 1.35, 0);
+      devRefreshStatus();
+    }
+
+    function devToggleCharacter() {
+      if (!characterGroup) return;
+      characterGroup.visible = !characterGroup.visible;
+      devRefreshStatus();
+    }
+
+    window.addEventListener('keydown', (event) => {
+      if (event.ctrlKey && event.shiftKey && event.key === 'F10') {
+        event.preventDefault();
+        const panel = document.getElementById('developer-panel');
+        if (panel && !panel.hidden) closeDeveloperPanel();
+        else openDeveloperPanel();
+      }
+      if (event.key === 'Escape') closeDeveloperPanel();
+    });
+
+    window.onload = function () {
+      initThreeJS();
+      updateUnlockedCount();
+      renderRoyaleHexGrid(-1);
+      renderWeaponsGrid();
+      renderFriendsUI();
+      populateGiftSelects();
+      renderMissions();
+      renderVaultGrid();
+      animate();
+    };
+
+    function switchScreen(screenName) {
+      playSound('click');
+      currentScreen = screenName;
+      closeModals();
+      const dropdownEl = document.getElementById('modes-dropdown');
+      if (dropdownEl) dropdownEl.classList.add('hidden');
+
+      ['lobby', 'vault', 'weapons'].forEach(name => {
+        const el = document.getElementById(`screen-${name}`);
+        if (el) el.classList.toggle('hidden', name !== screenName);
+        const navBtn = document.getElementById(`nav-${name}`);
+        if (navBtn) navBtn.classList.toggle('active', name === screenName);
+      });
+
+      const combatEl = document.getElementById('screen-combat');
+      if (combatEl) combatEl.classList.add('hidden');
+
+      if (!isCombatActive) {
+        if (pedestalGroup) pedestalGroup.visible = true;
+        if (arenaGroup) arenaGroup.visible = false;
+        targetOffsetX = (screenName === 'vault' || screenName === 'weapons') && window.innerWidth >= 768 ? -0.85 : 0;
+        if (characterGroup) characterGroup.position.z = 0;
+        ensureCharacterVisible();
+      }
+
+      if (screenName === 'vault') renderVaultGrid();
+      if (screenName === 'weapons') renderWeaponsGrid();
+    }
+
+    function selectCombatMode(modeKey, modeName, modeMap, modeIcon) {
+      playSound('click');
+      selectedModeKey = modeKey;
+      selectedModeName = modeName;
+      const nameEl = document.getElementById('selected-mode-name');
+      const mapEl = document.getElementById('selected-mode-map');
+      const iconEl = document.getElementById('selected-mode-icon');
+      if (nameEl) nameEl.textContent = modeName;
+      if (mapEl) mapEl.textContent = modeMap;
+      if (iconEl) iconEl.textContent = modeIcon;
+      rebuildArenaEnvironment(modeKey);
+      const dropdownEl = document.getElementById('modes-dropdown');
+      if (dropdownEl) dropdownEl.classList.add('hidden');
+      showToast(`تم اختيار الطور: ${modeName}`);
+    }
+
+    function updateCombatHUD() {
+      const hpText = document.getElementById('combat-hp-text');
+      const hpBar = document.getElementById('combat-hp-bar');
+      const armorText = document.getElementById('combat-armor-text');
+      const armorBar = document.getElementById('combat-armor-bar');
+      const ammoEl = document.getElementById('combat-ammo');
+      const killsEl = document.getElementById('combat-kills');
+      const waveEl = document.getElementById('combat-wave');
+      const leftEl = document.getElementById('combat-enemies-left');
+      const goldEl = document.getElementById('combat-earned-gold');
+
+      if (hpText) hpText.textContent = `${combatHp} / ${combatMaxHp}`;
+      if (hpBar) hpBar.style.width = `${Math.max(0, Math.min(100, (combatHp / combatMaxHp) * 100))}%`;
+      if (armorText) armorText.textContent = `${combatArmor} / 100`;
+      if (armorBar) armorBar.style.width = `${Math.max(0, Math.min(100, combatArmor))}%`;
+      if (ammoEl) ammoEl.textContent = combatAmmo;
+      if (killsEl) killsEl.textContent = combatKills;
+      if (waveEl) waveEl.textContent = combatWave;
+      if (leftEl) leftEl.textContent = enemies.length;
+      if (goldEl) goldEl.textContent = combatEarnedGold.toLocaleString();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!renderer || !scene || !camera) return;
+
+      const t = clock.getElapsedTime();
+      ensureCharacterVisible();
+
+      if (isCombatActive) {
+        updateCombatSimulation(t);
+      } else {
+        currentOffsetX += (targetOffsetX - currentOffsetX) * 0.1;
+        if (characterGroup) characterGroup.position.x = currentOffsetX;
+        if (pedestalGroup) pedestalGroup.position.x = currentOffsetX;
+
+        if (autoRotate && !isDragging) {
+          targetRotationY += 0.012;
+        }
+        currentRotationY += (targetRotationY - currentRotationY) * 0.12;
+        if (characterGroup) characterGroup.rotation.y = currentRotationY;
+
+        camera.position.x += (currentOffsetX * 0.65 - camera.position.x) * 0.08;
+        camera.position.z += (targetCameraZ - camera.position.z) * 0.08;
+        camera.lookAt(currentOffsetX * 0.65, 1.35, 0);
+      }
+
+      if (torsoGroup && headGroup && leftArmGroup && rightArmGroup && leftLegGroup && rightLegGroup) {
+        torsoGroup.rotation.set(0, 0, 0);
+        torsoGroup.position.y = 1.35;
+        headGroup.rotation.set(0, 0, 0);
+        leftArmGroup.rotation.set(0, 0, 0);
+        rightArmGroup.rotation.set(0, 0, 0);
+        leftLegGroup.rotation.set(0, 0, 0);
+        rightLegGroup.rotation.set(0, 0, 0);
+
+        if (currentAnim === 'idle') {
+          torsoGroup.position.y = 1.35 + Math.sin(t * 2.5) * 0.025;
+          leftArmGroup.rotation.z = 0.12 + Math.sin(t * 2) * 0.04;
+          rightArmGroup.rotation.z = -0.12 - Math.sin(t * 2) * 0.04;
+        } else if (currentAnim === 'dj') {
+          torsoGroup.position.y = 1.32 + Math.abs(Math.sin(t * 6)) * 0.08;
+          torsoGroup.rotation.y = Math.sin(t * 4) * 0.28;
+          leftArmGroup.rotation.x = -0.8 + Math.sin(t * 8) * 0.35;
+          rightArmGroup.rotation.x = -0.8 - Math.sin(t * 8) * 0.35;
+        } else if (currentAnim === 'flex') {
+          torsoGroup.position.y = 1.34 + Math.sin(t * 4) * 0.03;
+          leftArmGroup.rotation.z = 0.85 + Math.sin(t * 5) * 0.12;
+          rightArmGroup.rotation.z = -0.85 - Math.sin(t * 5) * 0.12;
+          leftArmGroup.rotation.x = -0.5;
+          rightArmGroup.rotation.x = -0.5;
+        } else if (currentAnim === 'jump') {
+          torsoGroup.position.y = 1.45 + Math.abs(Math.sin(t * 5)) * 0.32;
+          leftLegGroup.rotation.x = 0.55;
+          rightLegGroup.rotation.x = -0.55;
+          leftArmGroup.rotation.z = 0.7;
+          rightArmGroup.rotation.z = -0.7;
+        } else if (currentAnim === 'samurai') {
+          torsoGroup.rotation.y = t * 5;
+          rightArmGroup.rotation.x = -1.2;
+          rightArmGroup.rotation.z = -0.4;
+        } else if (currentAnim === 'aura') {
+          torsoGroup.position.y = 1.42 + Math.sin(t * 3) * 0.08;
+          headGroup.rotation.y = Math.sin(t * 2) * 0.3;
+          leftArmGroup.rotation.z = 0.55 + Math.sin(t * 4) * 0.15;
+          rightArmGroup.rotation.z = -0.55 - Math.sin(t * 4) * 0.15;
+        } else if (currentAnim === 'wave') {
+          rightArmGroup.rotation.x = -2.3;
+          rightArmGroup.rotation.z = -0.35 + Math.sin(t * 10) * 0.35;
+        } else if (currentAnim === 'victory') {
+          torsoGroup.position.y = 1.38 + Math.abs(Math.sin(t * 6)) * 0.12;
+          leftArmGroup.rotation.x = -2.5;
+          rightArmGroup.rotation.x = -2.5;
+        }
+      }
+
+      if (leftFlameMesh && rightFlameMesh) {
+        const flameScale = 0.85 + Math.sin(t * 14) * 0.25;
+        leftFlameMesh.scale.set(1, flameScale, 1);
+        rightFlameMesh.scale.set(1, flameScale, 1);
+      }
+      if (accSpirit && accSpirit.visible) {
+        accSpirit.position.y = 2.35 + Math.sin(t * 3.2) * 0.14;
+        accSpirit.rotation.y = Math.sin(t * 2) * 0.25;
+      }
+      if (accCobra && accCobra.visible) {
+        accCobra.rotation.z = t * 2.4;
+      }
+      if (auraRing1) auraRing1.rotation.z = t * 1.1;
+      if (auraRing2) auraRing2.rotation.z = -t * 0.8;
+
+      if (particlesSystem) {
+        particlesSystem.rotation.y = t * 0.18;
+      }
+
+      updateFriendMeshes(t);
+      renderer.render(scene, camera);
+    }
+  </script>
+</body>
+</html>
