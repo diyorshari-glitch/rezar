@@ -3468,5 +3468,97 @@
   window.addEventListener('resize', fitScreen);
   window.addEventListener('orientationchange', () => setTimeout(fitScreen, 150));
 })();
+    <script>
+(function () {
+  const style = document.createElement('style');
+  style.id = 'mobile-landscape-fix-style';
+  style.textContent = `
+    #quick-lobby-bg-bar {
+      position: fixed !important;
+      bottom: 12px !important;
+      right: 12px !important;
+      z-index: 25 !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+      max-width: calc(100vw - 24px) !important;
+      pointer-events: auto !important;
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      body, html {
+        font-size: 12px;
+      }
+
+      #top-hud-bar {
+        gap: 4px !important;
+        padding: 2px 4px !important;
+      }
+
+      #top-hud-bar nav button,
+      #top-hud-bar > div > div {
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+        font-size: 10px !important;
+      }
+
+      #screen-lobby {
+        margin-top: 2px !important;
+        margin-bottom: 2px !important;
+      }
+
+      #screen-lobby .ff-panel {
+        padding: 6px 8px !important;
+      }
+
+      #main-start-btn {
+        padding: 8px 14px !important;
+        font-size: 12px !important;
+      }
+
+      #quick-lobby-bg-bar {
+        bottom: 8px !important;
+        right: 8px !important;
+        left: auto !important;
+        gap: 4px !important;
+        max-width: 46vw !important;
+      }
+
+      .quick-bg-btn {
+        padding: 4px 7px !important;
+        font-size: 10px !important;
+        border-radius: 6px !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+
+  function adjustLandscapeLayout() {
+    const bar = document.getElementById('quick-lobby-bg-bar');
+    const startBtn = document.getElementById('main-start-btn');
+    if (!bar) return;
+
+    const isLandscapePhone = window.innerWidth > window.innerHeight && window.innerHeight <= 500;
+    if (isLandscapePhone) {
+      const btnRect = startBtn ? startBtn.getBoundingClientRect() : null;
+      if (btnRect && btnRect.width > 0) {
+        bar.style.bottom = (Math.ceil(window.innerHeight - btnRect.top) + 8) + 'px';
+        bar.style.right = '10px';
+      } else {
+        bar.style.bottom = '58px';
+        bar.style.right = '10px';
+      }
+    } else {
+      bar.style.bottom = '76px';
+      bar.style.right = '12px';
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', adjustLandscapeLayout);
+  window.addEventListener('resize', adjustLandscapeLayout);
+  window.addEventListener('orientationchange', () => setTimeout(adjustLandscapeLayout, 200));
+  setTimeout(adjustLandscapeLayout, 300);
+})();
 </script>
+
 </html>
